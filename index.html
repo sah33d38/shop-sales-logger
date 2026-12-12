@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2878E8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sales Logger">
+<title>Shop Sales Logger</title>
+<style>
+:root{--primary:#2878E8;--primary-d:#1D62C6;--light:#EAF3FF;--bg:#F5F8FF;--white:#FFFFFF;--navy:#142B55;--muted:#64748B;--ok:#16A36A;--warn:#F59E0B;--danger:#EF4444;--line:#E1E8F5;--radius:14px;--shadow:0 1px 2px rgba(20,43,85,.05),0 4px 14px rgba(20,43,85,.06);--side:244px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--navy);min-height:100vh;font-size:14px;line-height:1.45}
+.hidden{display:none!important}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+label{display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--muted)}
+input,select{width:100%;padding:11px 12px;border:1px solid #D5DEEE;border-radius:10px;font-size:16px;background:#fff;color:var(--navy)}
+input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(40,120,232,.15)}
+input:disabled{background:#F1F5F9;color:var(--muted)}
+.field{margin-bottom:14px}
+button{cursor:pointer;border:none;border-radius:10px;font-size:14px;font-weight:600;padding:11px 16px;transition:background .15s,opacity .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover{opacity:.9}
+button:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-secondary{background:#fff;color:var(--navy);border:1px solid #D5DEEE}
+.btn-danger{background:#FEE9E9;color:#C62828}
+.btn-success{background:#DDF5EA;color:#0B7A4E}
+.btn-warning{background:#FEF1D6;color:#9A5B00}
+.btn-small{padding:7px 11px;font-size:12px;border-radius:8px}
+.error{color:#C62828;font-size:13px;margin-top:12px;font-weight:600;background:#FEE9E9;padding:10px 12px;border-radius:10px}
+.form-msg{font-size:13px;margin-top:10px;font-weight:600;min-height:0}
+.hint{font-size:12px;color:var(--muted);margin-bottom:12px}
+.empty{text-align:center;color:var(--muted);padding:28px 12px;font-size:14px}
+.num{text-align:right}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- LOGIN ---------- */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+.login-card{background:#fff;width:100%;max-width:410px;border-radius:20px;box-shadow:0 10px 40px rgba(20,43,85,.12);overflow:hidden}
+.login-top{background:var(--primary);color:#fff;padding:30px 28px 26px;text-align:center}
+.login-logo{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.login-logo svg.ic{width:30px;height:30px}
+.login-top h1{font-size:21px;font-weight:700}
+.login-top p{font-size:13px;opacity:.85;margin-top:4px}
+.login-body{padding:26px 28px 30px}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:46px}
+.pw-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;color:var(--muted);padding:8px}
+.login-body .btn-primary{width:100%;padding:13px;font-size:15px}
+.loading{text-align:center;padding:60px 20px;color:var(--muted);font-size:15px;font-weight:600}
+
+/* ---------- SHELL ---------- */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--side);background:linear-gradient(180deg,#2878E8 0%,#1F66CF 100%);color:#fff;display:flex;flex-direction:column;padding:18px 14px;z-index:40;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 20px}
+.brand-logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.brand-name{font-weight:700;font-size:15px;line-height:1.2}
+.brand-sub{font-size:11px;opacity:.75}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav-item{width:100%;justify-content:flex-start;background:transparent;color:rgba(255,255,255,.82);padding:11px 12px;font-size:14px;font-weight:600;border-radius:10px;text-align:left}
+.nav-item:hover{background:rgba(255,255,255,.1);opacity:1}
+.nav-item.active{background:#fff;color:var(--primary)}
+.side-foot{margin-top:auto;padding:14px 8px 4px;font-size:11px;opacity:.7}
+.scrim{display:none;position:fixed;inset:0;background:rgba(20,43,85,.45);z-index:35}
+.main{margin-left:var(--side);min-height:100vh}
+.header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:14px}
+.page-title{flex:1;min-width:0}
+.page-title h1{font-size:19px;font-weight:700}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.icon-btn{background:#fff;border:1px solid var(--line);color:var(--navy);padding:8px;border-radius:10px}
+.menu-btn{display:none}
+.user-chip{display:flex;align-items:center;gap:9px;background:var(--light);border-radius:12px;padding:5px 12px 5px 6px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.user-meta{display:flex;flex-direction:column;line-height:1.15}
+.user-meta strong{font-size:13px}
+.user-meta small{font-size:11px;color:var(--muted)}
+.view-bar{display:flex;align-items:center;gap:6px;background:var(--light);border-radius:12px;padding:4px 6px 4px 10px;font-weight:700;color:var(--primary)}
+.view-bar label{margin:0;color:var(--primary);font-size:12px;white-space:nowrap}
+.view-bar select{width:auto;padding:7px 10px;font-size:13px;font-weight:600;border-color:transparent;background:#fff}
+.content{max-width:1120px;margin:0 auto;padding:22px 24px 40px}
+.bottom-nav{display:none}
+
+/* ---------- CARDS / STATS ---------- */
+.card{background:var(--white);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+.card h2{font-size:16px;font-weight:700;margin-bottom:14px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.card-head h2{margin:0}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.stat .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700;margin-bottom:5px}
+.stat .value{font-size:22px;font-weight:700;color:var(--navy)}
+.stat.warn .value{color:#B45309}
+.stat.danger .value{color:#DC2626}
+.stat.blue .value{color:var(--primary)}
+.kpi{display:flex;gap:13px;align-items:center}
+.kpi-icon{width:44px;height:44px;border-radius:12px;background:var(--light);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none}
+.kpi-icon.ok{background:#DDF5EA;color:var(--ok)}
+.kpi-icon.warn{background:#FEF1D6;color:#B7791F}
+.kpi-icon.danger{background:#FEE9E9;color:var(--danger)}
+.hero{background:var(--primary);color:#fff;border-radius:var(--radius);padding:20px 22px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.hero h2{font-size:19px;font-weight:700}
+.hero p{font-size:13px;opacity:.88;margin-top:3px}
+.hero .hero-date{background:rgba(255,255,255,.16);padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600}
+.grid-2{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-bottom:18px}
+.grid-2 .card{margin-bottom:0}
+.badge{display:inline-block;background:var(--light);color:#1D5AB8;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.badge-credit{background:#FEF1D6;color:#9A5B00}
+.badge-paid{background:#DDF5EA;color:#0B7A4E}
+.badge-cancelled{background:#F1F5F9;color:var(--muted);text-decoration:line-through}
+.badge-main{background:#DCEBFF;color:#1D5AB8}
+.badge-other{background:#EDE7FF;color:#5B3FC4}
+
+/* ---------- TABLES ---------- */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;padding:10px 10px;background:var(--light);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#3F5683;white-space:nowrap}
+th:first-child{border-radius:8px 0 0 8px}th:last-child{border-radius:0 8px 8px 0}
+th.num{text-align:right}
+td{padding:12px 10px;border-bottom:1px solid #EDF1F9;vertical-align:top}
+tbody tr:hover{background:#FAFCFF}
+table.hide-branch .col-branch{display:none!important}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- SALE FORM ---------- */
+.sale-card{border-top:4px solid var(--ok)}
+.sale-card[data-mode="credit"]{border-top-color:var(--warn)}
+.mode-pill{font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;background:#DDF5EA;color:#0B7A4E}
+.sale-card[data-mode="credit"] .mode-pill{background:#FEF1D6;color:#9A5B00}
+.pay-toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.pay-toggle button{padding:13px;background:#F1F5FB;color:var(--muted);border:2px solid transparent;font-size:14px}
+#payCashBtn.active{background:#DDF5EA;color:#0B7A4E;border-color:var(--ok)}
+#payCreditBtn.active{background:#FEF1D6;color:#9A5B00;border-color:var(--warn)}
+.form-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.form-grid .field{margin-bottom:0}
+.f-item,.f-half{grid-column:span 3}
+.f-sm,.f-work{grid-column:span 1}
+.total-preview{display:flex;justify-content:space-between;align-items:center;background:var(--light);border-radius:12px;padding:12px 16px;margin:16px 0 4px}
+.total-preview span{font-weight:600;color:var(--muted)}
+.total-preview strong{font-size:22px;color:var(--primary)}
+.sale-card[data-mode="credit"] .total-preview strong{color:#B45309}
+#logSaleBtn{width:100%;padding:14px;font-size:15px;margin-top:10px;background:var(--ok);color:#fff}
+.sale-card[data-mode="credit"] #logSaleBtn{background:var(--warn);color:#fff}
+
+/* ---------- FILTERS ---------- */
+.filter-bar,.range-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.filter-bar input,.filter-bar select{width:auto;flex:1;min-width:150px;padding:9px 12px;font-size:14px}
+.range-bar .field{margin-bottom:0;flex:1;min-width:130px}
+.range-bar input,.range-bar select{padding:9px 12px;font-size:14px}
+
+/* ---------- DEBTS ---------- */
+.debt-card{border:1px solid var(--line);border-left:5px solid #C8D4EA;border-radius:12px;margin-bottom:12px;overflow:hidden;background:#fff}
+.debt-card.age-yellow{border-left-color:var(--warn);background:#FFFCF3}
+.debt-card.age-orange{border-left-color:#EA7B1C;background:#FFF8F1}
+.debt-card.age-red,.debt-card.overdue{border-left-color:var(--danger);background:#FFF6F6}
+.debt-header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.debt-title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.debt-card.overdue .debt-title{color:#C62828}
+.debt-details{padding:0 16px 14px;border-top:1px solid #EDF1F9;font-size:13px}
+.debt-details h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 4px}
+.debt-item-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);align-items:center;gap:10px}
+.debt-item-row:last-child{border-bottom:none}
+.age-chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#EEF2F9;color:var(--muted)}
+.age-chip.age-yellow{background:#FEF1D6;color:#9A5B00}
+.age-chip.age-orange{background:#FFE6D1;color:#C2570C}
+.age-chip.age-red{background:#FEE2E2;color:#C62828}
+
+/* ---------- CHARTS ---------- */
+.chart-container{display:flex;flex-direction:column;gap:10px}
+.chart-row{display:flex;align-items:center;gap:10px}
+.chart-label{width:130px;font-size:13px;font-weight:600;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.chart-bar-wrap{flex:1;background:var(--light);height:14px;border-radius:999px;overflow:hidden}
+.chart-bar{height:100%;background:var(--primary);border-radius:999px}
+.chart-val{width:58px;font-size:13px;text-align:right;font-weight:700}
+.trend{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:8px}
+.trend-bar{flex:1;min-width:3px;background:var(--primary);border-radius:5px 5px 0 0;opacity:.9}
+.trend-bar.zero{background:#D5DEEE;min-height:3px}
+.trend-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+.donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+.donut{width:130px;height:130px;border-radius:50%;position:relative;flex:none}
+.donut::after{content:"";position:absolute;inset:24px;background:#fff;border-radius:50%}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.legend b{display:block;font-size:15px}
+.bars-h{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+
+/* ---------- RECENT + REPORT ---------- */
+.recent-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #EDF1F9}
+.recent-row:last-child{border-bottom:none}
+.recent-row small{color:var(--muted);display:block}
+.rep-title{font-size:21px;font-weight:700}
+.rep-meta{font-size:13px;color:var(--muted);margin:4px 0 16px}
+.rep-h{font-size:14px;font-weight:700;margin:20px 0 8px;color:var(--primary)}
+
+/* ---------- MODALS / BARS ---------- */
+.modal-overlay{position:fixed;inset:0;background:rgba(20,43,85,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modal{background:#fff;border-radius:18px;padding:24px;width:100%;max-width:430px;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(20,43,85,.25)}
+.modal h2{font-size:17px;margin-bottom:16px}
+.modal .note{font-size:12px;color:var(--muted);margin-top:-6px;margin-bottom:12px}
+.modal-actions{display:flex;gap:8px;margin-top:10px}
+.modal-actions button{flex:1}
+.offline-bar{position:fixed;left:0;right:0;bottom:0;background:#9A5B00;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;text-align:center;z-index:80}
+.update-bar{position:fixed;top:0;left:0;right:0;background:var(--primary);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;text-align:center;z-index:90;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:8px}
+.danger-zone{border:1px solid #FBC9C9;background:#FFFAFA}
+.danger-zone h2{color:#C62828}
+
+/* ---------- TABLET + PHONE ---------- */
+@media(max-width:991px){
+  .sidebar{transform:translateX(-100%);transition:transform .22s}
+  body.nav-open .sidebar{transform:none;box-shadow:0 0 40px rgba(0,0,0,.3)}
+  body.nav-open .scrim{display:block}
+  .main{margin-left:0}
+  .menu-btn{display:inline-flex}
+  .grid-2{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+  .header{padding:10px 12px;gap:8px;flex-wrap:wrap}
+  .header-right{flex:1 1 100%;justify-content:flex-end}
+  .view-bar{margin-right:auto}
+  .page-title h1{font-size:17px}
+  .user-meta,.header-right .user-chip .badge{display:none}
+  .user-chip{padding:4px}
+  .content{padding:14px 12px 96px}
+  .card{padding:14px}
+  .summary{grid-template-columns:1fr 1fr;gap:10px}
+  .stat{padding:12px}
+  .stat .value{font-size:17px}
+  .kpi{flex-direction:column;align-items:flex-start;gap:8px}
+  .kpi-icon{width:36px;height:36px}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .f-item,.f-half,.f-work{grid-column:1/-1}
+  .f-sm{grid-column:span 1}
+  .filter-bar{flex-direction:column;align-items:stretch}
+  .filter-bar input,.filter-bar select{width:100%}
+  .chart-label{width:90px}
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:30;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around;box-shadow:0 -4px 16px rgba(20,43,85,.06)}
+  .bn-item{flex:1;flex-direction:column;gap:2px;background:none;color:var(--muted);font-size:10.5px;padding:6px 2px;border-radius:10px}
+  .bn-item.active{color:var(--primary);background:var(--light)}
+  .offline-bar{bottom:64px}
+  /* tables become cards on phones */
+  table.stack thead{display:none}
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+  table.stack tr{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+  table.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:none;padding:5px 0;text-align:right}
+  table.stack td::before{content:attr(data-label);font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);text-align:left;flex:0 0 38%}
+  table.stack td[data-label=""]{justify-content:flex-end}
+  table.stack td[data-label=""]::before{content:none}
+  table.stack td[colspan]{display:block;text-align:center}
+  table.stack td[colspan]::before{content:none}
+  table.stack tbody tr:hover{background:#fff}
+}
+
+/* ---------- PRINT (reports) ---------- */
+@media print{
+  .sidebar,.header,.bottom-nav,.scrim,.no-print,.offline-bar,.update-bar,.modal-overlay{display:none!important}
+  section:not(#tab-reports){display:none!important}
+  body{background:#fff}
+  .main{margin:0}
+  .content{max-width:100%;padding:0}
+  .card,.stat{box-shadow:none!important;border:1px solid #E1E8F5}
+  th{background:#EAF3FF!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="18" r=".6"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.7c1.6.7 2.7 2.4 3 5.3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.4 3.1 7.7 7.5 9.5 4.4-1.8 7.5-5.1 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 8l4 4-4 4M20 12H9"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9 5.5 4h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.5 7.5C3.8 9.3 2 12 2 12s3.6 6 10 6c1.5 0 2.8-.3 4-.8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></symbol>
+</svg>
+
+<div id="updateBar" class="update-bar hidden" onclick="window.location.reload()">
+  ✨ A new update is ready. Tap here to refresh.
+</div>
+
+<div id="offlineBar" class="offline-bar hidden">⚠️ You're offline. Sales are saved on this phone and will sync when you're back online.</div>
+
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <div class="login-top">
+      <div class="login-logo"><svg class="ic"><use href="#i-store"/></svg></div>
+      <h1>Shop Sales Logger</h1>
+      <p>Sign in to record and track sales</p>
+    </div>
+    <div class="login-body">
+      <form id="loginForm">
+        <div class="field"><label for="loginUser">Username</label><input id="loginUser" autocomplete="username" autocapitalize="none" required placeholder="e.g. ishola"></div>
+        <div class="field">
+          <label for="loginPass">Password</label>
+          <div class="pw-wrap">
+            <input id="loginPass" type="password" autocomplete="current-password" required placeholder="Your password">
+            <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show or hide password"><svg class="ic" id="pwToggleIcon"><use href="#i-eye"/></svg></button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" id="loginBtn">Sign In</button>
+        <div id="loginError" class="error hidden"></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="loadingScreen" class="hidden"><div class="loading">Connecting to secure database...</div></div>
+
+<div id="appScreen" class="hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><svg class="ic"><use href="#i-store"/></svg></div>
+      <div><div class="brand-name">Shop Sales Logger</div><div class="brand-sub">Business dashboard</div></div>
+    </div>
+    <nav class="nav">
+      <button class="tab nav-item active" data-tab="dashboard"><svg class="ic"><use href="#i-home"/></svg>Dashboard</button>
+      <button class="tab nav-item" data-tab="record"><svg class="ic"><use href="#i-plus"/></svg>Record Sale</button>
+      <button class="tab nav-item" data-tab="history"><svg class="ic"><use href="#i-list"/></svg>Sales History</button>
+      <button class="tab nav-item" data-tab="credits"><svg class="ic"><use href="#i-wallet"/></svg>Credit / Debts</button>
+      <button class="tab nav-item" data-tab="analytics"><svg class="ic"><use href="#i-chart"/></svg>Analytics &amp; Payroll</button>
+      <button class="tab nav-item nav-reports hidden" data-tab="reports"><svg class="ic"><use href="#i-file"/></svg>Reports</button>
+      <button class="tab nav-item" data-tab="staff"><svg class="ic"><use href="#i-users"/></svg>Staff</button>
+      <button class="tab nav-item nav-admin hidden" data-tab="admin"><svg class="ic"><use href="#i-shield"/></svg>Backup &amp; Data</button>
+    </nav>
+    <div class="side-foot">Shop Sales Logger</div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="header">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="page-title"><h1 id="pageTitle">Dashboard</h1></div>
+      <div class="header-right">
+        <div class="view-bar hidden" id="viewBar">
+          <label for="viewBranch">📍 Viewing</label>
+          <select id="viewBranch"></select>
+        </div>
+        <button class="btn-secondary btn-small hidden" id="installBtn">📲 Install</button>
+        <div class="user-chip">
+          <div class="avatar" id="userAvatar">?</div>
+          <div class="user-meta"><strong id="currentUser"></strong><small id="userRole"></small></div>
+          <span id="myBranchBadge" class="badge hidden"></span>
+        </div>
+        <button class="icon-btn" id="changePwBtn" title="Change password" aria-label="Change password"><svg class="ic"><use href="#i-key"/></svg></button>
+        <button class="icon-btn" id="logoutBtn" title="Sign out" aria-label="Sign out"><svg class="ic"><use href="#i-out"/></svg></button>
+      </div>
+    </header>
+
+    <main class="content">
+
+    <section id="tab-dashboard">
+      <div class="hero">
+        <div><h2>Business overview</h2><p id="dashScope">Showing: —</p></div>
+        <div class="hero-date" id="dashDate"></div>
+      </div>
+      <div class="summary">
+        <div class="stat kpi"><div class="kpi-icon"><svg class="ic"><use href="#i-bag"/></svg></div><div><div class="label" id="lblTodayCount">Today's Sales</div><div class="value" id="statTodayCount">0</div></div></div>
+        <div class="stat kpi"><div class="kpi-icon ok"><svg class="ic"><use href="#i-cash"/></svg></div><div><div class="label" id="lblShopRev">Shop Revenue (Today)</div><div class="value" id="statTodayTotal">₦0.00</div></div></div>
+        <div class="stat blue kpi"><div class="kpi-icon warn"><svg class="ic"><use href="#i-trend"/></svg></div><div><div class="label">My Earnings (Today)</div><div class="value" id="statMyWork">₦0.00</div></div></div>
+        <div class="stat danger kpi"><div class="kpi-icon danger"><svg class="ic"><use href="#i-alert"/></svg></div><div><div class="label">Total Outstanding Debt</div><div class="value" id="statTotalDebt">₦0.00</div></div></div>
+      </div>
+      <div class="card hidden" id="branchTodayCard">
+        <h2>Today: Both Branches Together</h2>
+        <div class="table-wrap" id="branchTodayTable"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Recent sales today</h2><button class="btn-primary btn-small" id="dashNewSale"><svg class="ic" style="width:16px;height:16px"><use href="#i-plus"/></svg>New sale</button></div>
+        <div id="dashRecent"></div>
+      </div>
+    </section>
+
+    <section id="tab-record" class="hidden">
+      <div class="card sale-card" id="saleCard" data-mode="paid">
+        <div class="card-head"><h2>New Sale</h2><span class="mode-pill" id="modePill">Paid sale</span></div>
+        <div class="field hidden" id="saleBranchField">
+          <label for="saleBranch">Record this sale for</label>
+          <select id="saleBranch"></select>
+        </div>
+        <div class="pay-toggle">
+          <button type="button" id="payCashBtn" class="active">💵 Paid</button>
+          <button type="button" id="payCreditBtn">📝 Credit (Owe)</button>
+        </div>
+        <form id="saleForm">
+          <div class="form-grid">
+            <div class="field f-item"><label for="itemName">Item / Description</label><input id="itemName" placeholder="e.g. iPhone 11 Screen" required></div>
+            <div class="field f-sm"><label for="itemQty">Qty</label><input id="itemQty" type="number" min="1" step="1" value="1" required></div>
+            <div class="field f-sm"><label for="itemPrice">Unit Price (₦)</label><input id="itemPrice" type="number" min="0" step="0.01" placeholder="0.00" required></div>
+            <div class="field f-work"><label for="workmanship">Workmanship (₦)</label><input id="workmanship" type="number" min="0" step="0.01" placeholder="0.00" value="0"></div>
+            <div class="field f-half" id="customerField" style="display:none"><label for="customerName">Customer Name <span style="color:#DC2626">*</span></label><input id="customerName" list="customerList" autocomplete="off" placeholder="e.g. Emeka"><datalist id="customerList"></datalist></div>
+            <div class="field f-half" id="dueDateField" style="display:none"><label for="dueDate">Due Date <span style="font-weight:400">(optional)</span></label><input id="dueDate" type="date"></div>
+          </div>
+          <div class="total-preview"><span>Sale total</span><strong id="salePreview">₦0.00</strong></div>
+          <div class="form-msg" id="saleMsg"></div>
+          <button type="submit" id="logSaleBtn">Log Sale</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="tab-history" class="hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>Sales History</h2>
+          <button class="btn-secondary btn-small" id="exportBtn"><svg class="ic" style="width:16px;height:16px"><use href="#i-down"/></svg>Export to Excel</button>
+        </div>
+        <div class="range-bar">
+          <div class="field"><label for="historyPreset">Period</label><select id="historyPreset"></select></div>
+          <div class="field"><label for="historyFrom">From</label><input type="date" id="historyFrom"></div>
+          <div class="field"><label for="historyTo">To</label><input type="date" id="historyTo"></div>
+        </div>
+        <div class="form-msg" id="historyMsg"></div>
+        <div class="filter-bar">
+          <input id="filterText" placeholder="Search item or customer…">
+          <select id="filterStaff"><option value="">All staff</option></select>
+          <select id="filterPay">
+            <option value="">All</option>
+            <option value="paid">Paid only</option>
+            <option value="credit">Credit only</option>
+            <option value="unpaid">Unpaid credit</option>
+            <option value="cancelled">Cancelled Only</option>
+          </select>
+        </div>
+        <div class="summary">
+          <div class="stat"><div class="label">Entries</div><div class="value" id="histCount">0</div></div>
+          <div class="stat"><div class="label">Total Value</div><div class="value" id="histTotal">₦0.00</div></div>
+          <div class="stat"><div class="label">Paid</div><div class="value" id="histPaid">₦0.00</div></div>
+          <div class="stat warn"><div class="label">Unpaid</div><div class="value" id="histUnpaid">₦0.00</div></div>
+        </div>
+        <div class="table-wrap">
+          <table id="historyTable" class="stack">
+            <thead><tr><th>When</th><th>Item</th><th>Customer</th><th>Staff</th><th class="col-branch">Branch</th><th>Status</th><th class="num">Qty</th><th class="num">Work (₦)</th><th class="num">Total ₦</th><th></th></tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-credits" class="hidden">
+      <div class="card">
+        <h2>Outstanding Debts</h2>
+        <p class="hint">Debt colours show how long the oldest item has been unpaid: yellow 7+ days, orange 14+ days, red 30+ days.</p>
+        <div class="summary"><div class="stat danger"><div class="label">Total Owed to Shop</div><div class="value" id="debtTotalTop">₦0.00</div></div></div>
+        <div id="debtList"></div>
+      </div>
+      <div class="card">
+        <h2>Settled &amp; Cancelled Credits (Last 90 Days)</h2>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Date</th><th>Customer</th><th>Item</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody id="settledBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-analytics" class="hidden">
+      <div id="adminPayrollWrap" class="hidden">
+        <div class="summary" style="grid-template-columns:1fr">
+          <div class="stat danger kpi"><div class="kpi-icon danger"><svg class="ic"><use href="#i-wallet"/></svg></div><div>
+            <div class="label">Total Unpaid Workmanship (Owed to Staff)</div>
+            <div class="value" id="totalUnpaidWork">₦0.00</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Staff Payout Ledger</h2>
+          <p class="hint">Amounts owed to staff for workmanship, from both branches. Paying a staff member settles everything they are owed.</p>
+          <div class="table-wrap">
+            <table class="stack">
+              <thead><tr><th>Staff Name</th><th class="num">Main</th><th class="num">Other</th><th class="num">Amount Owed</th><th style="text-align:right">Action</th></tr></thead>
+              <tbody id="payrollBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="staffEarningsWrap" class="hidden">
+        <div class="summary">
+          <div class="stat blue"><div class="label">My Total Earned (All Time)</div><div class="value" id="myTotalEarned">₦0.00</div></div>
+          <div class="stat warn"><div class="label">Owed to Me (Unpaid)</div><div class="value" id="myUnpaidEarned">₦0.00</div></div>
+        </div>
+      </div>
+
+      <div class="card" id="eodReportWrap">
+        <h2>End of Day Report (Today)</h2>
+        <div class="summary" style="margin:0">
+          <div class="stat" style="background:var(--light);box-shadow:none"><div class="label">Cash Collected</div><div class="value" id="eodCash">₦0.00</div></div>
+          <div class="stat" style="background:#FEF1D6;box-shadow:none"><div class="label">Credit Given</div><div class="value" id="eodCredit">₦0.00</div></div>
+          <div class="stat" style="background:#DDF5EA;box-shadow:none"><div class="label">Items Sold</div><div class="value" id="eodItems">0</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sales Period</h2>
+        <div class="range-bar">
+          <div class="field"><label for="anaPreset">Period</label><select id="anaPreset"></select></div>
+          <div class="field"><label for="anaFrom">From</label><input type="date" id="anaFrom"></div>
+          <div class="field"><label for="anaTo">To</label><input type="date" id="anaTo"></div>
+        </div>
+        <div class="form-msg" id="anaMsg"></div>
+        <div id="anaSummaryWrap" class="hidden">
+          <div class="summary" id="anaSummary"></div>
+          <div class="grid-2">
+            <div class="card" style="box-shadow:none;border:1px solid var(--line)"><h2>Sales trend (total value per day)</h2><div id="anaTrend"></div></div>
+            <div class="card" style="box-shadow:none;border:1px solid var(--line)"><h2>Cash vs credit</h2><div id="anaDonut"></div></div>
+          </div>
+        </div>
+        <div id="anaBranchCard" class="hidden">
+          <h2 style="margin-top:6px">Branch Comparison</h2>
+          <div id="anaBranchBars" class="bars-h"></div>
+          <div class="table-wrap" id="anaBranchTable"></div>
+        </div>
+        <h2 style="margin-top:20px">Top Selling Items</h2>
+        <div class="chart-container" id="topItemsChart"></div>
+      </div>
+    </section>
+
+    <section id="tab-reports" class="hidden">
+      <div class="card no-print">
+        <h2>Summary Report</h2>
+        <div class="range-bar">
+          <div class="field"><label for="repType">Report type</label>
+            <select id="repType"><option value="daily">Daily</option><option value="weekly">Weekly (Mon to Sun)</option><option value="monthly">Monthly</option></select>
+          </div>
+          <div class="field"><label for="repDate">Any date in the period</label><input type="date" id="repDate"></div>
+          <div class="field" style="flex:0"><button class="btn-primary" id="repPrintBtn" style="white-space:nowrap"><svg class="ic" style="width:16px;height:16px"><use href="#i-print"/></svg>Print / Save PDF</button></div>
+        </div>
+        <p class="hint" style="margin:0">Admins see the branch chosen in "Viewing" at the top. Managers see their own branch. To save as PDF, choose "Save as PDF" in the print window.</p>
+      </div>
+      <div class="card" id="repPrint"><div id="repOut" class="empty">Loading…</div></div>
+    </section>
+
+    <section id="tab-staff" class="hidden">
+      <div class="card">
+        <h2>Staff Accounts</h2>
+        <div id="staffAddWrap" style="background:var(--light);border-radius:12px;padding:14px;margin-bottom:16px">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+            <div class="field"><label for="newUsername">Username</label><input id="newUsername" placeholder="e.g. sarah" autocapitalize="none"></div>
+            <div class="field"><label for="newPassword">Password</label><input id="newPassword" type="password" placeholder="min 6 chars"></div>
+            <div class="field"><label for="newRole">Role</label><select id="newRole"><option value="staff">Staff</option><option value="manager">Manager (optional)</option><option value="admin">Admin</option></select></div>
+            <div class="field"><label for="newBranch">Branch</label><select id="newBranch"></select></div>
+            <div class="field" style="align-self:end"><button class="btn-primary" id="addStaffBtn" style="width:100%">Add staff</button></div>
+          </div>
+        </div>
+        <div class="form-msg" id="staffMsg"></div>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Username</th><th>Role</th><th>Branch</th><th>Status</th><th style="text-align:right">Action</th></tr></thead>
+            <tbody id="staffBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card hidden" id="moveLogCard">
+        <h2>Staff Move Log</h2>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Date</th><th>Staff</th><th>Moved</th><th>By</th></tr></thead>
+            <tbody id="moveLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card hidden" id="activityCard">
+        <h2>Edit &amp; Cancel Log (Last 30 Days)</h2>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>When</th><th>Action</th><th>By</th><th>Branch</th><th>Sale</th><th class="num">Amount</th><th>Details</th></tr></thead>
+            <tbody id="activityBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-admin" class="hidden">
+      <div class="card hidden" id="adminBackupWrap">
+        <h2>Backup (Admin Only)</h2>
+        <p class="hint">Downloads every sale ever recorded (both branches). Keep the file somewhere safe, like Google Drive or email it to yourself. This reads all records, so use it on good internet.</p>
+        <div class="row-actions">
+          <button class="btn-primary btn-small" id="backupCsvBtn"><svg class="ic" style="width:16px;height:16px"><use href="#i-down"/></svg>Download all sales (Excel/CSV)</button>
+          <button class="btn-secondary btn-small" id="backupJsonBtn"><svg class="ic" style="width:16px;height:16px"><use href="#i-down"/></svg>Download full backup (JSON)</button>
+        </div>
+        <div class="form-msg" id="backupMsg"></div>
+      </div>
+      <div class="card danger-zone hidden" id="adminCleanupWrap">
+        <h2>⚠️ Data Cleanup (Admin Only)</h2>
+        <p class="hint">Deletes sales older than 1 year (365 days). Unpaid debts and unpaid staff workmanship are kept. This cannot be undone, so download a backup first.</p>
+        <button class="btn-danger btn-small" id="cleanupBtn">Delete Data Older Than 1 Year</button>
+      </div>
+    </section>
+
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="tab bn-item active" data-tab="dashboard"><svg class="ic"><use href="#i-home"/></svg>Home</button>
+    <button class="tab bn-item" data-tab="record"><svg class="ic"><use href="#i-plus"/></svg>Sell</button>
+    <button class="tab bn-item" data-tab="history"><svg class="ic"><use href="#i-list"/></svg>History</button>
+    <button class="tab bn-item" data-tab="credits"><svg class="ic"><use href="#i-wallet"/></svg>Debts</button>
+    <button class="bn-item" id="bnMenu"><svg class="ic"><use href="#i-menu"/></svg>More</button>
+  </nav>
+</div>
+
+<!-- Edit sale (admin) -->
+<div id="editModal" class="modal-overlay hidden">
+  <div class="modal">
+    <h2>Edit Sale</h2>
+    <div class="field"><label for="editItem">Item / Description</label><input id="editItem"></div>
+    <div class="field"><label for="editQty">Qty</label><input id="editQty" type="number" min="1" step="1"></div>
+    <div class="field"><label for="editPrice">Unit Price (₦)</label><input id="editPrice" type="number" min="0" step="0.01"></div>
+    <div class="field"><label for="editWork">Workmanship (₦)</label><input id="editWork" type="number" min="0" step="0.01"></div>
+    <p class="note" id="editWorkNote"></p>
+    <div class="form-msg" id="editMsg"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="editCancelBtn" type="button">Close</button>
+      <button class="btn-primary" id="editSaveBtn" type="button">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change password -->
+<div id="pwModal" class="modal-overlay hidden">
+  <div class="modal">
+    <h2>Change My Password</h2>
+    <div class="field"><label for="pwCurrent">Current Password</label><input id="pwCurrent" type="password" autocomplete="current-password"></div>
+    <div class="field"><label for="pwNew">New Password</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="min 6 chars"></div>
+    <div class="field"><label for="pwConfirm">Confirm New Password</label><input id="pwConfirm" type="password" autocomplete="new-password"></div>
+    <div class="form-msg" id="pwMsg"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="pwCancelBtn" type="button">Close</button>
+      <button class="btn-primary" id="pwSaveBtn" type="button">Update Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Pay Partial Modal -->
+<div id="partialModal" class="modal-overlay hidden">
+  <div class="modal">
+    <h2>Record Payment</h2>
+    <p style="font-size:14px; margin-bottom:12px;" id="partialCustName"></p>
+    <div class="field"><label for="partialAmount">Amount Paying Now (₦)</label><input id="partialAmount" type="number" min="1" step="0.01" placeholder="0.00"></div>
+    <div class="form-msg" id="partialMsg"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="partialCancelBtn" type="button">Cancel</button>
+      <button class="btn-primary" id="partialSaveBtn" type="button">Save Payment</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, writeBatch, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA-RFKRAWD-qnr6eCkRELtK-DflOVitGcY",
+  authDomain: "my-shop-loger.firebaseapp.com",
+  projectId: "my-shop-loger",
+  storageBucket: "my-shop-loger.firebasestorage.app",
+  messagingSenderId: "612904260202",
+  appId: "1:612904260202:web:4b4f18885483ad37e4b013"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+let db;
+try {
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch (e) {
+  db = getFirestore(app);
+}
+
+// Service worker registration & Update prompt
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            $('updateBar').classList.remove('hidden');
+          }
+        });
+      });
+    }).catch(e => console.warn('Offline cache unavailable', e));
+  });
+}
+
+/* ============================================================
+   SETTINGS: change the branch names here if you ever want to
+   (keep the keys "main" and "other" exactly as they are)
+   ============================================================ */
+const BRANCHES = { main: 'Main Branch', other: 'Other Branch' };
+const BRANCH_KEYS = Object.keys(BRANCHES);
+const LARGE_SALE = 500000;
+const MAX_RANGE_DAYS = 93;
+
+let currentUser = null, globalUsers = [], globalSalesToday = [], historySales = [], lastFiltered = [];
+let viewBranch = 'both', currentTab = 'record', lastTodayFetch = 0, lastSync = 0;
+
+const $ = id => document.getElementById(id);
+const fmtN = n => '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const getTodayString = () => dayKey(new Date());
+const toDate = v => typeof v === 'string' ? new Date(v + 'T00:00:00') : new Date(v);
+const getDateTimeString = ts => toDate(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const getDateString = ts => toDate(ts).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+const getShortDateTime = ts => toDate(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + getDateTimeString(ts);
+const round2 = n => Math.round(n * 100) / 100;
+const sum = (arr, f) => arr.reduce((a, s) => a + (f(s) || 0), 0);
+const sold = s => !s.cancelled;
+
+function esc(str) { return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function flash(el, msg, type) {
+  el.textContent = msg;
+  el.className = 'form-msg ' + (type || '');
+  el.style.color = type === 'error' ? '#DC2626' : type === 'success' ? '#0F8A5F' : '';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.textContent = ''; }, 8000);
+}
+function statusBadge(s) {
+  if (s.cancelled) return `<span class="badge badge-cancelled">Cancelled</span>`;
+  if (s.payment === 'paid') return `<span class="badge badge-paid">Paid</span>`;
+  return s.settled ? `<span class="badge badge-paid">Settled</span>` : `<span class="badge badge-credit">Unpaid</span>`;
+}
+const statusText = s => s.cancelled ? 'Cancelled' : (s.payment === 'paid' ? 'Paid' : (s.settled ? 'Settled' : 'Unpaid'));
+const formatEmail = u => u.trim().toLowerCase() + "@shop.local";
+const isCollected = s => s.payment === 'paid' || (s.payment === 'credit' && s.settled);
+
+const PAGE_TITLES = { dashboard: 'Dashboard', record: 'Record Sale', history: 'Sales History', credits: 'Credit / Debts', analytics: 'Analytics & Payroll', reports: 'Reports', staff: 'Staff', admin: 'Backup & Data' };
+function closeNav() { document.body.classList.remove('nav-open'); }
+
+/* ---------- BRANCH + ROLE HELPERS ---------- */
+// Old sales and old staff accounts have no branch saved, so they count as the Main Branch.
+const br = s => (s && s.branch) || 'main';
+const brName = k => BRANCHES[k] || BRANCHES.main;
+const branchBadge = k => `<span class="badge badge-${k === 'other' ? 'other' : 'main'}">${esc(brName(k))}</span>`;
+const isAdmin = () => !!currentUser && currentUser.role === 'admin';
+const isManager = () => !!currentUser && currentUser.role === 'manager';
+const seesMoney = () => isAdmin() || isManager();
+// Which branch's data is on screen: admin chooses, everyone else only sees their own branch
+function scope() { if (!currentUser) return 'both'; return isAdmin() ? viewBranch : (currentUser.branch || 'main'); }
+const inScope = s => { const sc = scope(); return sc === 'both' || br(s) === sc; };
+const scopeLabel = () => scope() === 'both' ? 'Both branches' : brName(scope());
+
+function fillBranchSelect(id, withBoth) {
+  const sel = $(id);
+  sel.innerHTML = (withBoth ? `<option value="both">Both branches</option>` : '') +
+    BRANCH_KEYS.map(k => `<option value="${k}">${esc(brName(k))}${withBoth ? ' only' : ''}</option>`).join('');
+}
+fillBranchSelect('viewBranch', true);
+fillBranchSelect('saleBranch', false);
+fillBranchSelect('newBranch', false);
+
+/* ---------- DATE RANGES (History + Analytics) ---------- */
+const PRESETS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['last7', 'Last 7 days'], ['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['last30', 'Last 30 days'], ['custom', 'Custom dates']];
+function presetRange(p) {
+  const now = new Date(), t = dayKey(now);
+  const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayKey(d); };
+  if (p === 'today') return [t, t];
+  if (p === 'yesterday') return [shift(-1), shift(-1)];
+  if (p === 'last7') return [shift(-6), t];
+  if (p === 'last30') return [shift(-29), t];
+  if (p === 'week') return [shift(-((now.getDay() + 6) % 7)), t];
+  if (p === 'month') return [dayKey(new Date(now.getFullYear(), now.getMonth(), 1)), t];
+  if (p === 'lastmonth') return [dayKey(new Date(now.getFullYear(), now.getMonth() - 1, 1)), dayKey(new Date(now.getFullYear(), now.getMonth(), 0))];
+  return null;
+}
+function reapplyPreset(prefix) {
+  const r = presetRange($(prefix + 'Preset').value);
+  if (r) { $(prefix + 'From').value = r[0]; $(prefix + 'To').value = r[1]; }
+}
+function wireRange(prefix, defPreset, onChange) {
+  const pre = $(prefix + 'Preset');
+  pre.innerHTML = PRESETS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  pre.value = defPreset;
+  reapplyPreset(prefix);
+  pre.addEventListener('change', () => { if (pre.value !== 'custom') { reapplyPreset(prefix); onChange(); } });
+  [prefix + 'From', prefix + 'To'].forEach(id => $(id).addEventListener('change', () => { pre.value = 'custom'; onChange(); }));
+}
+function validateRange(prefix) {
+  const from = $(prefix + 'From').value, to = $(prefix + 'To').value, msg = $(prefix + 'Msg');
+  if (!from || !to) { flash(msg, 'Pick a start date and an end date.', 'error'); return null; }
+  if (from > to) { flash(msg, 'The "From" date must come before the "To" date.', 'error'); return null; }
+  const days = Math.round((toDate(to) - toDate(from)) / 86400000) + 1;
+  if (days > MAX_RANGE_DAYS) { flash(msg, `Please pick ${MAX_RANGE_DAYS} days or fewer.`, 'error'); return null; }
+  msg.textContent = '';
+  return { from, to, days };
+}
+const rangeQuery = (from, to) => query(collection(db, "sales"), where("dateKey", ">=", from), where("dateKey", "<=", to));
+
+/* ---------- SMALL AGGREGATES (used by branch table, analytics, reports) ---------- */
+function aggSales(list) {
+  const a = list.filter(sold);
+  const collected = sum(a.filter(isCollected), s => s.total);
+  const credit = sum(a.filter(s => s.payment === 'credit' && !s.settled), s => s.total);
+  return { count: a.filter(s => s.qty > 0).length, items: sum(a, s => s.qty), collected, credit, total: round2(collected + credit), work: sum(a, s => s.workmanship) };
+}
+function branchTableHtml(sales) {
+  const tr = (name, a, strong) => `<tr style="${strong ? 'font-weight:700;background:#f9fafb' : ''}"><td>${esc(name)}</td><td class="num">${a.count}</td><td class="num">${a.items}</td><td class="num">${fmtN(a.collected)}</td><td class="num">${fmtN(a.credit)}</td><td class="num">${fmtN(a.total)}</td></tr>`;
+  return `<table><thead><tr><th>Branch</th><th class="num">Sales</th><th class="num">Items</th><th class="num">Cash In</th><th class="num">On Credit</th><th class="num">Total</th></tr></thead><tbody>` +
+    BRANCH_KEYS.map(k => tr(brName(k), aggSales(sales.filter(s => br(s) === k)))).join('') +
+    tr('Both branches', aggSales(sales), true) + `</tbody></table>`;
+}
+
+/* ---------- CSV ---------- */
+const csvCell = v => {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+};
+function salesToCsv(list) {
+  let csv = "\uFEFFDate,Time,Branch,Item,Qty,Unit Price,Workmanship,Total,Payment,Customer,Staff,Status\n";
+  list.forEach(s => {
+    csv += [csvCell(s.dateKey), csvCell(getDateTimeString(s.ts)), csvCell(brName(br(s))), csvCell(s.item), s.qty, s.unitPrice ?? 0, s.workmanship || 0, s.total,
+      csvCell(s.payment), csvCell(s.customer), csvCell(s.username), csvCell(statusText(s))].join(',') + "\n";
+  });
+  return csv;
+}
+function downloadFile(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ---------- INSTALL BUTTON ---------- */
+let deferredPrompt = null;
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function updateInstallBtn() { $('installBtn').classList.toggle('hidden', isStandalone() || !(deferredPrompt || isIOS)); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; updateInstallBtn(); });
+window.addEventListener('appinstalled', () => { deferredPrompt = null; updateInstallBtn(); });
+$('installBtn').addEventListener('click', async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (e) { }
+    deferredPrompt = null; updateInstallBtn();
+  } else {
+    alert('To install on iPhone or iPad: tap the Share button in Safari, then choose "Add to Home Screen".');
+  }
+});
+updateInstallBtn();
+
+/* ---------- ROLE-BASED SCREEN + PROFILE SYNC ---------- */
+function applyRoleUI() {
+  const admin = isAdmin(), money = seesMoney();
+  $('currentUser').textContent = currentUser.username;
+  $('userRole').textContent = admin ? 'Administrator' : isManager() ? 'Manager' : 'Staff';
+  $('userAvatar').textContent = (currentUser.username || '?').charAt(0).toUpperCase();
+  const bb = $('myBranchBadge');
+  bb.classList.toggle('hidden', admin);
+  bb.textContent = '📍 ' + brName(currentUser.branch);
+  $('viewBar').classList.toggle('hidden', !admin);
+  ['adminPayrollWrap', 'adminCleanupWrap', 'adminBackupWrap', 'branchTodayCard', 'anaBranchCard', 'moveLogCard', 'activityCard'].forEach(id => $(id).classList.toggle('hidden', !admin));
+  $('saleBranchField').classList.toggle('hidden', !admin);
+  $('staffEarningsWrap').classList.toggle('hidden', admin);
+  $('eodReportWrap').classList.toggle('hidden', !money);
+  $('anaSummaryWrap').classList.toggle('hidden', !money);
+  document.querySelectorAll('.nav-reports').forEach(el => el.classList.toggle('hidden', !money));
+  document.querySelectorAll('.nav-admin').forEach(el => el.classList.toggle('hidden', !admin));
+  $('lblTodayCount').textContent = money ? "Today's Sales" : "My Sales Today";
+  $('lblShopRev').textContent = money ? "Revenue Collected (Today)" : "Shop Revenue";
+  if (admin) $('saleBranch').value = currentUser.branch || 'main';
+}
+
+// Re-reads my own profile so a staff member who was moved (or deactivated) is updated without logging in again.
+// Returns 'inactive', 'changed' or 'same'.
+async function syncMyProfile(force) {
+  if (!currentUser) return 'same';
+  if (!force && Date.now() - lastSync < 20000) return 'same';
+  try {
+    const snap = await Promise.race([getDoc(doc(db, "users", currentUser.uid)), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
+    lastSync = Date.now();
+    if (!snap.exists()) return 'same';
+    const d = snap.data();
+    if (d.active === false) { alert('Your account has been deactivated. Please contact the admin.'); signOut(auth); return 'inactive'; }
+    const changed = (d.branch || 'main') !== (currentUser.branch || 'main') || d.role !== currentUser.role;
+    currentUser = { ...currentUser, ...d, branch: d.branch || 'main' };
+    if (changed) applyRoleUI();
+    return changed ? 'changed' : 'same';
+  } catch (e) { return 'same'; }
+}
+/* ---------- OFFLINE HELPERS ---------- */
+async function commit(p) {
+  let queued = false;
+  p.catch(e => {
+    console.error(e);
+    if (queued) alert("A change saved earlier on this phone could not sync (" + (e.code || e.message) + "). Please check your records.");
+  });
+  if (!navigator.onLine) { queued = true; return false; }
+  const ok = await Promise.race([p.then(() => true), new Promise(res => setTimeout(() => res(false), 8000))]);
+  if (!ok) queued = true;
+  return ok;
+}
+function updateOnlineBar() { $('offlineBar').classList.toggle('hidden', navigator.onLine); }
+window.addEventListener('online', () => { updateOnlineBar(); if (currentUser) refreshAfterChange().catch(console.error); });
+window.addEventListener('offline', updateOnlineBar);
+updateOnlineBar();
+
+/* ---------- CUSTOMER NAMES ---------- */
+const normName = n => String(n || '').trim().replace(/\s+/g, ' ');
+const custKey = n => normName(n || 'unknown').toLowerCase();
+const customerNames = new Map();
+function renderCustomerList() {
+  $('customerList').innerHTML = [...customerNames.values()].sort().map(n => `<option value="${esc(n)}"></option>`).join('');
+}
+function rememberCustomer(name) {
+  const n = normName(name);
+  if (!n) return '';
+  const k = n.toLowerCase();
+  if (!customerNames.has(k)) { customerNames.set(k, n); renderCustomerList(); }
+  return customerNames.get(k);
+}
+async function loadCustomerNames() {
+  const snap = await getDocs(query(collection(db, "sales"), where("payment", "==", "credit"), where("settled", "==", false)));
+  snap.docs.map(d => d.data()).filter(sold).forEach(s => rememberCustomer(s.customer));
+  globalSalesToday.forEach(s => rememberCustomer(s.customer));
+}
+
+
+/* ---------- AUTH ---------- */
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('loginBtn'), err = $('loginError');
+  btn.innerHTML = '<span class="spin"></span> Signing in…'; btn.disabled = true; err.classList.add('hidden');
+  try {
+    await signInWithEmailAndPassword(auth, formatEmail($('loginUser').value), $('loginPass').value);
+  } catch (error) {
+    err.textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(error.message) ? 'Incorrect username or password.'
+      : /network-request-failed/.test(error.message) ? 'No internet connection. Connect once to sign in.'
+      : error.message;
+    err.classList.remove('hidden');
+  } finally { btn.textContent = 'Sign In'; btn.disabled = false; }
+});
+$('logoutBtn').addEventListener('click', () => signOut(auth));
+
+onAuthStateChanged(auth, async user => {
+  if (user) {
+    $('loginScreen').classList.add('hidden');
+    $('loadingScreen').classList.remove('hidden');
+    try {
+      const userDoc = await getDoc(doc(db, "users", user.uid));
+      if (!userDoc.exists()) {
+        alert("User account missing database profile. Please contact admin.");
+        return signOut(auth);
+      }
+      const data = userDoc.data();
+      if (data.active === false) {
+        alert("This account has been deactivated. Please contact the admin.");
+        return signOut(auth);
+      }
+      currentUser = { uid: user.uid, ...data, branch: data.branch || 'main' };
+      lastSync = Date.now();
+      viewBranch = 'both'; $('viewBranch').value = 'both';
+      $('loadingScreen').classList.add('hidden');
+      $('appScreen').classList.remove('hidden');
+      applyRoleUI();
+      updateInstallBtn();
+
+      await fetchUsers();
+      await fetchToday();
+      loadCustomerNames().catch(console.error);
+      switchTab('dashboard');
+    } catch (error) {
+      console.error(error);
+      alert("Error loading data.");
+      signOut(auth);
+    }
+  } else {
+    currentUser = null; globalUsers = []; globalSalesToday = []; historySales = []; lastFiltered = [];
+    customerNames.clear(); renderCustomerList();
+    $('editModal').classList.add('hidden'); $('pwModal').classList.add('hidden'); $('partialModal').classList.add('hidden');
+    $('loginScreen').classList.remove('hidden');
+    $('loadingScreen').classList.add('hidden');
+    $('appScreen').classList.add('hidden');
+    $('loginForm').reset();
+  }
+});
+
+/* ---------- CHANGE PASSWORD ---------- */
+$('changePwBtn').addEventListener('click', () => {
+  ['pwCurrent', 'pwNew', 'pwConfirm'].forEach(id => $(id).value = '');
+  $('pwMsg').textContent = '';
+  $('pwModal').classList.remove('hidden');
+});
+$('pwCancelBtn').addEventListener('click', () => $('pwModal').classList.add('hidden'));
+$('pwSaveBtn').addEventListener('click', async () => {
+  const cur = $('pwCurrent').value, nw = $('pwNew').value, cf = $('pwConfirm').value, msg = $('pwMsg'), btn = $('pwSaveBtn');
+  if (!navigator.onLine) return flash(msg, 'You need internet to change your password.', 'error');
+  if (!cur) return flash(msg, 'Enter your current password.', 'error');
+  if (nw.length < 6) return flash(msg, 'New password must be 6+ chars.', 'error');
+  if (nw !== cf) return flash(msg, 'New passwords do not match.', 'error');
+  if (nw === cur) return flash(msg, 'New password must be different.', 'error');
+  btn.disabled = true; btn.textContent = 'Updating...';
+  try {
+    const u = auth.currentUser;
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, cur));
+    await updatePassword(u, nw);
+    flash(msg, '✓ Password updated.', 'success');
+    setTimeout(() => $('pwModal').classList.add('hidden'), 1200);
+  } catch (error) {
+    console.error(error);
+    flash(msg, /invalid-credential|wrong-password/.test(error.message) ? 'Current password is incorrect.' : /too-many-requests/.test(error.message) ? 'Too many attempts. Try again later.' : 'Error: ' + error.message, 'error');
+  } finally { btn.disabled = false; btn.textContent = 'Update Password'; }
+});
+
+
+/* ---------- DATA ---------- */
+async function fetchUsers() {
+  const snap = await getDocs(collection(db, "users"));
+  globalUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const sel = $('filterStaff'), prev = sel.value;
+  sel.innerHTML = '<option value="">All staff</option>' + [...globalUsers].sort((a, b) => (a.username || '').localeCompare(b.username || ''))
+    .map(u => `<option value="${esc(u.username)}">${esc(u.username)}${u.active === false ? ' (inactive)' : ''}</option>`).join('');
+  sel.value = prev;
+  renderStaff();
+  renderMoveLog();
+}
+
+async function fetchToday() {
+  const snap = await getDocs(query(collection(db, "sales"), where("dateKey", "==", getTodayString())));
+  globalSalesToday = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  lastTodayFetch = Date.now();
+  renderRecordStats();
+}
+
+let histToken = 0;
+async function fetchHistory() {
+  const r = validateRange('history');
+  if (!r) return;
+  const my = ++histToken;
+  $('historyBody').innerHTML = `<tr><td colspan="10" class="empty">Loading...</td></tr>`;
+  try {
+    const snap = await getDocs(rangeQuery(r.from, r.to));
+    if (my !== histToken) return;
+    historySales = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderHistory();
+  } catch (err) {
+    console.error(err);
+    if (my === histToken) $('historyBody').innerHTML = `<tr><td colspan="10" class="empty">Error loading sales.</td></tr>`;
+  }
+}
+
+async function reloadSales() {
+  await fetchToday();
+  if (!$('tab-history').classList.contains('hidden')) await fetchHistory();
+}
+
+async function refreshAfterChange() {
+  await fetchToday();
+  if (!$('tab-credits').classList.contains('hidden')) await renderCredits();
+  if (!$('tab-history').classList.contains('hidden')) await fetchHistory();
+}
+
+function switchTab(tabName) {
+  if ((tabName === 'admin' && !isAdmin()) || (tabName === 'reports' && !seesMoney()) || !PAGE_TITLES[tabName]) tabName = 'dashboard';
+  currentTab = tabName;
+  $('pageTitle').textContent = PAGE_TITLES[tabName];
+  closeNav(); window.scrollTo(0, 0);
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+  ['dashboard', 'record', 'history', 'credits', 'analytics', 'reports', 'staff', 'admin'].forEach(n => $('tab-' + n).classList.toggle('hidden', tabName !== n));
+  const fail = e => console.error(e);
+  syncMyProfile().then(r => { if (r === 'changed') switchTab(currentTab); });
+
+  if (tabName === 'dashboard') {
+    renderRecordStats();
+    if (Date.now() - lastTodayFetch > 30000) fetchToday().catch(fail);
+  }
+  if (tabName === 'credits') renderCredits().catch(fail);
+  if (tabName === 'history') { reapplyPreset('history'); fetchHistory().catch(fail); }
+  if (tabName === 'analytics') {
+    reapplyPreset('ana');
+    if (isAdmin()) renderAdminPayroll().catch(fail); else renderStaffEarnings().catch(fail);
+    renderAnalytics().catch(fail);
+  }
+  if (tabName === 'reports') {
+    if (!$('repDate').value) $('repDate').value = getTodayString();
+    renderReport().catch(fail);
+  }
+  if (tabName === 'staff') {
+    fetchUsers().catch(fail);
+    renderActivityLog().catch(fail);
+  }
+}
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+
+$('viewBranch').addEventListener('change', e => { viewBranch = e.target.value; switchTab(currentTab); });
+wireRange('history', 'today', () => { if (currentUser) fetchHistory().catch(console.error); });
+wireRange('ana', 'last7', () => { if (currentUser) renderAnalytics().catch(console.error); });
+
+/* ---------- RECORD STATS ---------- */
+function renderRecordStats() {
+  if (!currentUser) return;
+  const money = seesMoney();
+  const active = globalSalesToday.filter(sold);
+  const scoped = active.filter(inScope);
+  const collected = scoped.filter(isCollected);
+  const owed = scoped.filter(s => s.payment === 'credit' && !s.settled);
+
+  $('statMyWork').textContent = fmtN(sum(active.filter(s => s.userId === currentUser.uid), s => s.workmanship));
+  $('statTodayCount').textContent = money ? scoped.filter(s => s.qty > 0).length : active.filter(s => s.userId === currentUser.uid && s.qty > 0).length;
+  $('statTodayTotal').textContent = money ? fmtN(sum(collected, s => s.total)) : '***';
+
+  $('eodCash').textContent = fmtN(sum(collected, s => s.total));
+  $('eodCredit').textContent = fmtN(sum(owed, s => s.total));
+  $('eodItems').textContent = sum(scoped, s => s.qty);
+
+  if (money) calculateTotalDebt(); else $('statTotalDebt').textContent = '***';
+  if (isAdmin()) $('branchTodayTable').innerHTML = branchTableHtml(globalSalesToday);
+  $('dashScope').textContent = (isAdmin() ? 'Showing: ' : 'Your branch: ') + scopeLabel();
+  $('dashDate').textContent = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  renderDashRecent(scoped);
+}
+
+function renderDashRecent(scoped) {
+  const rows = scoped.filter(s => s.qty > 0).sort((a, b) => b.ts - a.ts).slice(0, 8);
+  $('dashRecent').innerHTML = rows.length ? rows.map(s => `<div class="recent-row">
+    <div><strong>${esc(s.item)}</strong>${s.qty > 1 ? ' ×' + s.qty : ''}<small>${getDateTimeString(s.ts)} · ${esc(s.username)}${scope() === 'both' ? ' · ' + esc(brName(br(s))) : ''}${s.customer ? ' · ' + esc(s.customer) : ''}</small></div>
+    <div style="text-align:right"><strong>${fmtN(s.total)}</strong><br>${s.payment === 'credit' && !s.settled ? '<span class="badge badge-credit">Credit</span>' : '<span class="badge badge-paid">Paid</span>'}</div>
+  </div>`).join('') : '<div class="empty">No sales recorded yet today.</div>';
+}
+
+async function calculateTotalDebt() {
+  try {
+    const snap = await getDocs(query(collection(db, "sales"), where("payment", "==", "credit"), where("settled", "==", false)));
+    $('statTotalDebt').textContent = fmtN(sum(snap.docs.map(d => d.data()).filter(sold).filter(inScope), s => s.total));
+  } catch (e) { console.error(e); }
+}
+
+/* ---------- PAYROLL (follows the staff member, not the branch) ---------- */
+async function renderAdminPayroll() {
+  const snap = await getDocs(query(collection(db, "sales"), where("workPaid", "==", false)));
+  const unpaidWork = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !s.cancelled && s.workmanship > 0);
+  const totals = {};
+  unpaidWork.forEach(s => {
+    if (s.username === currentUser.username) return;
+    const t = totals[s.username] || (totals[s.username] = { main: 0, other: 0, all: 0 });
+    t[br(s)] += s.workmanship; t.all += s.workmanship;
+  });
+  const sorted = Object.entries(totals).sort((a, b) => b[1].all - a[1].all);
+  $('totalUnpaidWork').textContent = fmtN(sum(sorted, x => x[1].all));
+
+  const tbody = $('payrollBody');
+  if (!sorted.length) { tbody.innerHTML = `<tr><td colspan="5" class="empty">No unpaid workmanship. All staff are settled!</td></tr>`; return; }
+  tbody.innerHTML = sorted.map(([name, t]) => `<tr>
+    <td><strong>${esc(name)}</strong></td>
+    <td class="num">${fmtN(t.main)}</td>
+    <td class="num">${fmtN(t.other)}</td>
+    <td class="num" style="color:#2878E8;font-weight:700">${fmtN(t.all)}</td>
+    <td style="text-align:right"><button class="btn-success btn-small" data-pay="${esc(name)}">Mark as Paid</button></td>
+  </tr>`).join('');
+
+  tbody.querySelectorAll('[data-pay]').forEach(btn => btn.addEventListener('click', async () => {
+    const name = btn.dataset.pay;
+    if (!confirm(`Confirm you have paid ${name} the sum of ${fmtN(totals[name].all)}?`)) return;
+    btn.textContent = "Paying..."; btn.disabled = true;
+    try {
+      const batch = writeBatch(db);
+      unpaidWork.filter(s => s.username === name).forEach(s => batch.update(doc(db, "sales", s.id), { workPaid: true, workPaidAt: Date.now() }));
+      await commit(batch.commit());
+    } catch (e) { console.error(e); alert("Error saving payment."); }
+    renderAdminPayroll();
+  }));
+}
+
+async function renderStaffEarnings() {
+  const snap = await getDocs(query(collection(db, "sales"), where("userId", "==", currentUser.uid)));
+  const mine = snap.docs.map(d => d.data()).filter(s => !s.cancelled && s.workmanship > 0);
+  $('myTotalEarned').textContent = fmtN(sum(mine, s => s.workmanship));
+  $('myUnpaidEarned').textContent = fmtN(sum(mine.filter(s => s.workPaid === false), s => s.workmanship));
+}
+
+/* ---------- SAFE WRITES WITH LOGS ---------- */
+// The log fields are extras. If the database rules ever refuse them, we retry without the extras so the action still works.
+const isDenied = e => !!e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
+
+async function cancelSaleDoc(saleId, withLog) {
+  const batch = writeBatch(db);
+  const now = Date.now();
+  const main = { cancelled: true, cancelledAt: now };
+  if (withLog) { main.cancelledBy = currentUser.username; main.log = arrayUnion({ action: 'cancelled', by: currentUser.username, at: now }); }
+  batch.update(doc(db, "sales", saleId), main);
+  const parts = await getDocs(query(collection(db, "sales"), where("originalSaleId", "==", saleId)));
+  parts.forEach(d => batch.update(d.ref, { cancelled: true, cancelledAt: now }));
+  return commit(batch.commit());
+}
+async function cancelSale(saleId) {
+  try { return await cancelSaleDoc(saleId, true); }
+  catch (e) { if (isDenied(e)) return await cancelSaleDoc(saleId, false); throw e; }
+}
+
+/* ---------- HISTORY ---------- */
+function renderHistory() {
+  if (!currentUser) return;
+  const text = $('filterText').value.trim().toLowerCase();
+  const staff = $('filterStaff').value;
+  const pay = $('filterPay').value;
+  const money = seesMoney();
+  const multiDay = $('historyFrom').value !== $('historyTo').value;
+  $('historyTable').classList.toggle('hide-branch', scope() !== 'both');
+
+  const filtered = historySales
+    .filter(inScope)
+    .filter(s => !staff || s.username === staff)
+    .filter(s => !text || (s.item || '').toLowerCase().includes(text) || (s.customer || '').toLowerCase().includes(text))
+    .filter(s => {
+      if (!pay) return true;
+      if (pay === 'cancelled') return s.cancelled === true;
+      if (s.cancelled) return false;
+      if (pay === 'paid') return isCollected(s);
+      if (pay === 'credit') return s.payment === 'credit';
+      if (pay === 'unpaid') return s.payment === 'credit' && !s.settled;
+      return true;
+    })
+    .sort((a, b) => b.ts - a.ts);
+  lastFiltered = filtered;
+
+  const active = filtered.filter(sold);
+  const totalVal = sum(active, s => s.total);
+  const unpaidVal = sum(active.filter(s => s.payment === 'credit' && !s.settled), s => s.total);
+
+  $('histCount').textContent = filtered.length;
+  $('histTotal').textContent = money ? fmtN(totalVal) : '***';
+  $('histPaid').textContent = money ? fmtN(totalVal - unpaidVal) : '***';
+  $('histUnpaid').textContent = money ? fmtN(unpaidVal) : '***';
+
+  const tbody = $('historyBody');
+  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="10" class="empty">No sales found.</td></tr>`; return; }
+
+  tbody.innerHTML = filtered.map(s => {
+    const editable = !s.cancelled && !s.originalSaleId;
+    const canEdit = editable && isAdmin();
+    const canCancel = editable && (isAdmin() || isManager() || s.userId === currentUser.uid);
+    return `<tr style="${s.cancelled ? 'opacity:.6;' : ''}">
+    <td>${multiDay ? getShortDateTime(s.ts) : getDateTimeString(s.ts)}</td>
+    <td>${esc(s.item)}${s.qty === 0 ? ' <small style="color:#64748B">(part payment)</small>' : ''}${s.editedAt ? ' <small style="color:#64748B">(edited)</small>' : ''}</td>
+    <td>${s.customer ? esc(s.customer) : '—'}</td>
+    <td><span class="badge">${esc(s.username)}</span></td>
+    <td class="col-branch">${branchBadge(br(s))}</td>
+    <td>${statusBadge(s)}${s.cancelled && s.cancelledBy ? `<br><small style="color:#64748B">by ${esc(s.cancelledBy)}</small>` : ''}</td>
+    <td class="num">${s.qty}</td>
+    <td class="num">${s.workmanship ? fmtN(s.workmanship) : '—'}</td>
+    <td class="num">${fmtN(s.total)}</td>
+    <td><div class="row-actions">${canEdit ? `<button class="btn-secondary btn-small" data-edit="${s.id}">Edit</button>` : ''}${canCancel ? `<button class="btn-danger btn-small" data-cancel="${s.id}">Cancel</button>` : ''}</div></td>
+  </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => {
+    const s = historySales.find(x => x.id === btn.dataset.edit);
+    if (s) openEditModal(s);
+  }));
+
+  tbody.querySelectorAll('[data-cancel]').forEach(btn => btn.addEventListener('click', async () => {
+    if (!confirm("Are you sure you want to CANCEL this sale? It will be marked as returned and removed from revenue.")) return;
+    btn.textContent = "..."; btn.disabled = true;
+    try {
+      await cancelSale(btn.dataset.cancel);
+      await reloadSales();
+    } catch (e) {
+      console.error(e); alert("Error cancelling sale.");
+      btn.textContent = "Cancel"; btn.disabled = false;
+    }
+  }));
+}
+
+/* ---------- EDIT SALE (admin) ---------- */
+let editingSale = null;
+function openEditModal(s) {
+  editingSale = s;
+  $('editItem').value = s.item || '';
+  $('editQty').value = s.qty;
+  $('editPrice').value = s.unitPrice ?? 0;
+  $('editWork').value = s.workmanship || 0;
+  const lockWork = s.workPaid === true && (s.workmanship || 0) > 0;
+  $('editWork').disabled = lockWork;
+  $('editWorkNote').textContent = lockWork ? 'Workmanship was already paid to staff, so it cannot be changed.' : '';
+  $('editMsg').textContent = '';
+  $('editModal').classList.remove('hidden');
+}
+$('editCancelBtn').addEventListener('click', () => { $('editModal').classList.add('hidden'); editingSale = null; });
+$('editSaveBtn').addEventListener('click', async () => {
+  const s = editingSale, msg = $('editMsg'), btn = $('editSaveBtn');
+  if (!s || !isAdmin()) return;
+  const item = $('editItem').value.trim();
+  const qty = Number($('editQty').value);
+  const unitPrice = Number($('editPrice').value);
+  const workmanship = Number($('editWork').value) || 0;
+  if (!item) return flash(msg, 'Item name is required.', 'error');
+  if (!(qty > 0)) return flash(msg, 'Quantity must be > 0.', 'error');
+  if (!(unitPrice >= 0)) return flash(msg, 'Price must be >= 0.', 'error');
+  if (!(workmanship >= 0)) return flash(msg, 'Workmanship must be >= 0.', 'error');
+
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    const partsSnap = await getDocs(query(collection(db, "sales"), where("originalSaleId", "==", s.id)));
+    const paidParts = sum(partsSnap.docs.map(d => d.data()).filter(sold), p => p.total);
+    const newTotal = round2(qty * unitPrice + workmanship - paidParts);
+    if (newTotal < 0) { flash(msg, `Customer already paid ${fmtN(paidParts)}, which is more than this new total.`, 'error'); return; }
+
+    const oldWork = s.workmanship || 0;
+    const workPaid = workmanship === oldWork ? (s.workPaid ?? (workmanship > 0 ? false : true)) : (workmanship > 0 ? false : true);
+    const now = Date.now();
+    const base = { item, qty, unitPrice, workmanship, total: newTotal, workPaid, editedAt: now, editedBy: currentUser.username };
+    const entry = {
+      action: 'edited', by: currentUser.username, at: now,
+      from: { item: s.item || '', qty: s.qty, unitPrice: s.unitPrice ?? 0, workmanship: s.workmanship || 0 },
+      to: { item, qty, unitPrice, workmanship }
+    };
+    try { await commit(updateDoc(doc(db, "sales", s.id), { ...base, log: arrayUnion(entry) })); }
+    catch (e) { if (isDenied(e)) await commit(updateDoc(doc(db, "sales", s.id), base)); else throw e; }
+    $('editModal').classList.add('hidden'); editingSale = null;
+    await reloadSales();
+  } catch (e) {
+    console.error(e); flash(msg, 'Error saving changes.', 'error');
+  } finally { btn.disabled = false; btn.textContent = 'Save Changes'; }
+});
+
+/* ---------- CREDITS ---------- */
+let partialCustomer = null;
+const debtAgeClass = days => days >= 30 ? 'age-red' : days >= 14 ? 'age-orange' : days >= 7 ? 'age-yellow' : '';
+
+async function renderCredits() {
+  const [snap, partsSnap] = await Promise.all([
+    getDocs(query(collection(db, "sales"), where("payment", "==", "credit"), where("settled", "==", false))),
+    getDocs(query(collection(db, "sales"), where("payment", "==", "credit"), where("qty", "==", 0)))
+  ]);
+  const unpaid = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(sold).filter(inScope).sort((a, b) => b.ts - a.ts);
+  // A customer's debt is grouped per branch, so a debt always stays with the branch that made the sale.
+  const groupKey = s => custKey(s.customer) + '|' + br(s);
+  const payByCustomer = {};
+  partsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => sold(p) && p.settled).sort((a, b) => b.ts - a.ts)
+    .forEach(p => { const k = groupKey(p); if (!payByCustomer[k]) payByCustomer[k] = []; payByCustomer[k].push(p); });
+
+  const byCustomer = {};
+  const today = new Date().setHours(0, 0, 0, 0);
+  unpaid.forEach(s => {
+    const k = groupKey(s);
+    if (!byCustomer[k]) byCustomer[k] = { name: normName(s.customer) || 'Unknown', branch: br(s), items: [], total: 0, overdue: false, oldest: s.ts, payments: payByCustomer[k] || [] };
+    byCustomer[k].items.push(s);
+    byCustomer[k].total += s.total;
+    if (s.ts < byCustomer[k].oldest) byCustomer[k].oldest = s.ts;
+    if (s.dueDate && today > toDate(s.dueDate).setHours(0, 0, 0, 0)) byCustomer[k].overdue = true;
+    rememberCustomer(s.customer);
+  });
+  Object.values(byCustomer).forEach(c => { c.age = Math.floor((Date.now() - c.oldest) / 86400000); });
+  const customers = Object.values(byCustomer).sort((a, b) => (b.overdue - a.overdue) || (b.age - a.age) || (b.total - a.total));
+  $('debtTotalTop').textContent = fmtN(sum(unpaid, s => s.total));
+
+  const list = $('debtList');
+  if (!customers.length) {
+    list.innerHTML = `<div class="empty">🎉 No outstanding debts!</div>`;
+  } else {
+    list.innerHTML = customers.map((c, index) => {
+      const ageCls = debtAgeClass(c.age);
+      const itemsHtml = c.items.map(item => `
+        <div class="debt-item-row">
+          <div>
+            <strong>${esc(item.item)}</strong> ${item.qty > 0 ? `(×${item.qty})` : '(balance)'}<br>
+            <small style="color:#64748B">Taken: ${getDateString(item.ts)}</small>
+            ${item.dueDate ? `<br><small style="color:${c.overdue ? '#DC2626' : '#64748B'}">Due: ${getDateString(item.dueDate)}</small>` : ''}
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-weight:700">${fmtN(item.total)}</div>
+            <button class="btn-danger btn-small" data-cancel-debt="${item.id}">Cancel Item</button>
+          </div>
+        </div>`).join('');
+      const paidTotal = sum(c.payments, p => p.total);
+      const paymentsHtml = c.payments.length
+        ? c.payments.slice(0, 10).map(p => `<div class="debt-item-row"><div>${getDateString(p.ts)}</div><div style="font-weight:700;color:#0F8A5F">${fmtN(p.total)}</div></div>`).join('')
+        : `<div style="color:#94A3B8;padding:6px 0">No part-payments yet.</div>`;
+      return `<div class="debt-card ${c.overdue ? 'overdue' : ageCls}">
+        <div class="debt-header">
+          <div class="debt-title">${esc(c.name)} ${scope() === 'both' ? branchBadge(c.branch) : ''} ${c.overdue ? '<span class="badge" style="background:#fee2e2;color:#DC2626">⚠️ Overdue</span>' : ''} <span class="age-chip ${ageCls}">⏳ ${c.age === 0 ? 'today' : c.age + (c.age === 1 ? ' day' : ' days')}</span></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-weight:700;color:${c.overdue ? '#DC2626' : '#b45309'}">${fmtN(c.total)}</span>
+            <button class="btn-secondary btn-small" data-toggle="debt-details-${index}">Details</button>
+            <button class="btn-success btn-small" data-settle="${index}">Settle All</button>
+            <button class="btn-primary btn-small" style="width:auto" data-partial="${index}">Pay Partial</button>
+          </div>
+        </div>
+        <div id="debt-details-${index}" class="debt-details hidden">
+          <h4>Items owed</h4>${itemsHtml}
+          <h4>Payments received${c.payments.length ? ` (total ${fmtN(paidTotal)})` : ''}</h4>${paymentsHtml}
+        </div>
+      </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => $(b.dataset.toggle).classList.toggle('hidden')));
+
+    list.querySelectorAll('[data-cancel-debt]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm("Cancel this item? It will be removed from the customer's debt as a return.")) return;
+      btn.textContent = "..."; btn.disabled = true;
+      try {
+        await cancelSale(btn.dataset.cancelDebt);
+        await refreshAfterChange();
+      } catch (e) { console.error(e); alert("Error cancelling item."); btn.textContent = "Cancel Item"; btn.disabled = false; }
+    }));
+
+    list.querySelectorAll('[data-settle]').forEach(btn => btn.addEventListener('click', async () => {
+      const c = customers[Number(btn.dataset.settle)];
+      if (!confirm(`Mark all credit for "${c.name}" as fully paid?`)) return;
+      btn.textContent = "Saving..."; btn.disabled = true;
+      try {
+        const batch = writeBatch(db);
+        c.items.forEach(s => batch.update(doc(db, "sales", s.id), { settled: true, settledAt: Date.now() }));
+        await commit(batch.commit());
+        await refreshAfterChange();
+      } catch (e) { console.error(e); alert("Error saving."); btn.textContent = "Settle All"; btn.disabled = false; }
+    }));
+
+    list.querySelectorAll('[data-partial]').forEach(btn => btn.addEventListener('click', () => {
+      const c = customers[Number(btn.dataset.partial)];
+      partialCustomer = c;
+      $('partialCustName').innerHTML = `Customer: <strong>${esc(c.name)}</strong>${scope() === 'both' ? ' (' + esc(brName(c.branch)) + ')' : ''}<br>Total owed: <strong>${fmtN(c.total)}</strong>`;
+      $('partialAmount').value = '';
+      $('partialMsg').textContent = '';
+      $('partialModal').classList.remove('hidden');
+      setTimeout(() => $('partialAmount').focus(), 100);
+    }));
+  }
+
+  const cutoff = Date.now() - 90 * 86400000;
+  const hs = await getDocs(query(collection(db, "sales"), where("ts", ">", cutoff)));
+  const items = hs.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(inScope)
+    .filter(s => s.payment === 'credit' && (s.settled || s.cancelled))
+    .sort((a, b) => (b.settledAt || b.cancelledAt || 0) - (a.settledAt || a.cancelledAt || 0))
+    .slice(0, 50);
+
+  const sbody = $('settledBody');
+  if (!items.length) { sbody.innerHTML = `<tr><td colspan="6" class="empty">No settled or cancelled credits yet.</td></tr>`; return; }
+  sbody.innerHTML = items.map(s => {
+    const date = s.cancelled ? s.cancelledAt : s.settledAt;
+    return `<tr style="${s.cancelled ? 'opacity:.6;' : ''}">
+      <td>${date ? getDateString(date) : '—'}</td>
+      <td>${esc(s.customer)}</td>
+      <td>${esc(s.item)} ${s.qty > 0 ? `(×${s.qty})` : '(part payment)'}</td>
+      <td class="num">${fmtN(s.total)}</td>
+      <td>${statusBadge(s)}</td>
+      <td>${!s.cancelled ? `<button class="btn-warning btn-small" data-undo="${s.id}">Undo Pay</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+
+  sbody.querySelectorAll('[data-undo]').forEach(btn => btn.addEventListener('click', async () => {
+    if (!confirm("Undo this settlement? The debt will be restored.")) return;
+    btn.disabled = true;
+    const ref = doc(db, "sales", btn.dataset.undo);
+    const now = Date.now();
+    try {
+      try {
+        await commit(updateDoc(ref, { settled: false, settledAt: null, undoAt: now, undoBy: currentUser.username, log: arrayUnion({ action: 'undo payment', by: currentUser.username, at: now }) }));
+      } catch (e) {
+        if (isDenied(e)) await commit(updateDoc(ref, { settled: false, settledAt: null })); else throw e;
+      }
+      await refreshAfterChange();
+    } catch (e) { console.error(e); alert("Error undoing payment."); btn.disabled = false; }
+  }));
+}
+
+/* ---------- PARTIAL PAYMENT MODAL ---------- */
+$('partialCancelBtn').addEventListener('click', () => $('partialModal').classList.add('hidden'));
+$('partialSaveBtn').addEventListener('click', async () => {
+  const c = partialCustomer;
+  if (!c) return;
+  const amountStr = $('partialAmount').value;
+  const amount = round2(Number(amountStr.replace(/,/g, '').trim()));
+  const msg = $('partialMsg'), btn = $('partialSaveBtn');
+
+  if (isNaN(amount) || amount <= 0 || amount > round2(c.total)) {
+    return flash(msg, 'Please enter a valid amount.', 'error');
+  }
+
+  btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    const batch = writeBatch(db);
+    const now = Date.now();
+    let remaining = amount;
+    for (const s of [...c.items].sort((a, b) => a.ts - b.ts)) {
+      if (remaining <= 0) break;
+      if (remaining >= s.total - 0.005) {
+        batch.update(doc(db, "sales", s.id), { settled: true, settledAt: now });
+        remaining = round2(remaining - s.total);
+      } else {
+        batch.update(doc(db, "sales", s.id), { total: round2(s.total - remaining) });
+        // copy the sale, but leave out the id and the old logs
+        const { id, log, undoAt, undoBy, ...rest } = s;
+        batch.set(doc(collection(db, "sales")), {
+          ...rest, total: remaining, qty: 0, workmanship: 0, workPaid: true, workPaidAt: null,
+          settled: true, settledAt: now, originalSaleId: s.originalSaleId || s.id,
+          branch: br(s),
+          dateKey: getTodayString(), ts: now,
+          userId: currentUser.uid, username: currentUser.username
+        });
+        remaining = 0;
+      }
+    }
+    await commit(batch.commit());
+    $('partialModal').classList.add('hidden');
+    btn.disabled = false; btn.textContent = "Save Payment";
+    await refreshAfterChange();
+  } catch (e) {
+    console.error(e);
+    flash(msg, 'Error saving payment.', 'error');
+    btn.disabled = false; btn.textContent = "Save Payment";
+  }
+});
+
+/* ---------- ANALYTICS ---------- */
+let anaToken = 0;
+async function renderAnalytics() {
+  const r = validateRange('ana');
+  if (!r) return;
+  const my = ++anaToken;
+  const snap = await getDocs(rangeQuery(r.from, r.to));
+  if (my !== anaToken) return;
+  const all = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(sold);
+  const sales = all.filter(inScope);
+
+  const totals = {};
+  sales.forEach(s => { totals[s.item] = (totals[s.item] || 0) + (s.qty || 0); });
+  const top = Object.entries(totals).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const max = top.length ? top[0][1] : 1;
+  $('topItemsChart').innerHTML = top.length ? top.map(([name, qty]) => `
+    <div class="chart-row">
+      <div class="chart-label" title="${esc(name)}">${esc(name)}</div>
+      <div class="chart-bar-wrap"><div class="chart-bar" style="width:${(qty / max) * 100}%"></div></div>
+      <div class="chart-val">${qty}</div>
+    </div>`).join('') : '<div class="empty">No data for this period.</div>';
+
+  if (seesMoney()) {
+    const a = aggSales(sales);
+    $('anaSummary').innerHTML = `
+      <div class="stat"><div class="label">Sales</div><div class="value">${a.count}</div></div>
+      <div class="stat"><div class="label">Cash Collected</div><div class="value">${fmtN(a.collected)}</div></div>
+      <div class="stat warn"><div class="label">On Credit (Unpaid)</div><div class="value">${fmtN(a.credit)}</div></div>
+      <div class="stat blue"><div class="label">Workmanship</div><div class="value">${fmtN(a.work)}</div></div>`;
+
+    const dayList = [];
+    for (let d = toDate(r.from); dayKey(d) <= r.to; d.setDate(d.getDate() + 1)) dayList.push(dayKey(d));
+    const perDay = dayList.map(k => ({ k, v: aggSales(sales.filter(s => s.dateKey === k)).total }));
+    const peak = Math.max(0, ...perDay.map(x => x.v));
+    $('anaTrend').innerHTML = `<div class="trend">${perDay.map(x => `<div class="trend-bar ${x.v ? '' : 'zero'}" style="height:${x.v ? Math.max(4, x.v / peak * 100) : 2}%" title="${esc(getDateString(x.k))}: ${esc(fmtN(x.v))}"></div>`).join('')}</div>
+      <div class="trend-labels"><span>${esc(getDateString(r.from))}</span><span>Best day ${esc(fmtN(peak))}</span><span>${esc(getDateString(r.to))}</span></div>`;
+
+    const tot = a.collected + a.credit;
+    const pct = tot > 0 ? Math.round(a.collected / tot * 100) : 0;
+    const bg = tot > 0 ? `conic-gradient(var(--ok) 0 ${pct}%, var(--warn) ${pct}% 100%)` : '#E1E8F5';
+    $('anaDonut').innerHTML = `<div class="donut-wrap"><div class="donut" style="background:${bg}"></div><div class="legend">
+      <div><i style="background:var(--ok)"></i>Cash collected<b>${fmtN(a.collected)}</b></div>
+      <div><i style="background:var(--warn)"></i>On credit (unpaid)<b>${fmtN(a.credit)}</b></div></div></div>`;
+  }
+  if (isAdmin()) {
+    const aggs = BRANCH_KEYS.map(k => [k, aggSales(all.filter(s => br(s) === k))]);
+    const mx = Math.max(1, ...aggs.map(x => x[1].total));
+    $('anaBranchBars').innerHTML = aggs.map(([k, x]) => `<div class="chart-row"><div class="chart-label">${esc(brName(k))}</div><div class="chart-bar-wrap" style="height:18px"><div class="chart-bar" style="width:${x.total / mx * 100}%;background:${k === 'other' ? '#7C5CE0' : 'var(--primary)'}"></div></div><div class="chart-val" style="width:110px">${fmtN(x.total)}</div></div>`).join('');
+    $('anaBranchTable').innerHTML = branchTableHtml(all);
+  }
+}
+
+/* ---------- STAFF ---------- */
+async function updateUser(id, fields, okMsg) {
+  const msg = $('staffMsg');
+  if (!navigator.onLine) return flash(msg, 'You need internet for this.', 'error');
+  try {
+    await updateDoc(doc(db, "users", id), fields);
+    flash(msg, okMsg, 'success');
+    await fetchUsers();
+  } catch (error) {
+    console.error(error);
+    flash(msg, 'Error: ' + (error.code || error.message), 'error');
+  }
+}
+
+function renderStaff() {
+  if (!currentUser) return;
+  const admin = isAdmin();
+  $('staffAddWrap').style.display = admin ? '' : 'none';
+  const rows = [...globalUsers].sort((a, b) => ((b.active !== false) - (a.active !== false)) || (a.username || '').localeCompare(b.username || ''));
+  const tbody = $('staffBody');
+  tbody.innerHTML = rows.map(u => {
+    const self = u.id === currentUser.uid;
+    const inactive = u.active === false;
+    const ub = u.branch || 'main';
+    const roleTxt = u.role === 'admin' ? '👑 Admin' : u.role === 'manager' ? '🧭 Manager' : 'Staff';
+    let actions = '';
+    if (self) actions = `<span style="color:#94A3B8;font-size:12px">(you)</span>`;
+    else if (admin) {
+      const btns = [];
+      if (!inactive) {
+        btns.push(`<button class="btn-warning btn-small" data-move="${u.id}">Move to ${esc(brName(ub === 'main' ? 'other' : 'main'))}</button>`);
+        if (u.role !== 'admin') btns.push(`<button class="btn-secondary btn-small" data-role="${u.id}">${u.role === 'manager' ? 'Remove manager' : 'Make manager'}</button>`);
+        btns.push(`<button class="btn-secondary btn-small" data-deact="${u.id}">Deactivate</button>`);
+      } else {
+        btns.push(`<button class="btn-success btn-small" data-react="${u.id}">Reactivate</button>`);
+        btns.push(`<button class="btn-danger btn-small" data-del="${u.id}">Delete</button>`);
+      }
+      actions = `<div class="row-actions" style="justify-content:flex-end">${btns.join('')}</div>`;
+    }
+    return `<tr style="${inactive ? 'opacity:.55' : ''}"><td><strong>${esc(u.username)}</strong></td><td>${roleTxt}</td><td>${branchBadge(ub)}</td><td>${inactive ? 'Inactive' : 'Active'}</td><td style="text-align:right">${actions}</td></tr>`;
+  }).join('');
+
+  const find = id => globalUsers.find(x => x.id === id);
+
+  tbody.querySelectorAll('[data-move]').forEach(btn => btn.addEventListener('click', async () => {
+    const u = find(btn.dataset.move); if (!u) return;
+    const from = u.branch || 'main', to = from === 'main' ? 'other' : 'main';
+    if (!confirm(`Move ${u.username} from ${brName(from)} to ${brName(to)}?\n\nFrom now on their new sales go to ${brName(to)}. Their old sales stay where they were made.`)) return;
+    btn.disabled = true;
+    await updateUser(u.id, { branch: to, moveLog: arrayUnion({ from, to, at: Date.now(), by: currentUser.username }) }, `✓ ${u.username} moved to ${brName(to)}.`);
+  }));
+
+  tbody.querySelectorAll('[data-role]').forEach(btn => btn.addEventListener('click', async () => {
+    const u = find(btn.dataset.role); if (!u) return;
+    const makeMgr = u.role !== 'manager';
+    const ask = makeMgr
+      ? `Make ${u.username} the manager of ${brName(u.branch || 'main')}?\n\nThey will see revenue, debts, reports and totals for their branch only, and can cancel sales there. They cannot manage staff or settings.`
+      : `Remove manager access from ${u.username}? They go back to normal staff.`;
+    if (!confirm(ask)) return;
+    btn.disabled = true;
+    await updateUser(u.id, { role: makeMgr ? 'manager' : 'staff' }, makeMgr ? `✓ ${u.username} is now a manager.` : `✓ ${u.username} is now regular staff.`);
+  }));
+
+  tbody.querySelectorAll('[data-deact]').forEach(btn => btn.addEventListener('click', async () => {
+    const u = find(btn.dataset.deact); if (!u) return;
+    if (!confirm(`Deactivate ${u.username}? They will be signed out and cannot log in, but all their past sales stay in your records.`)) return;
+    btn.disabled = true;
+    await updateUser(u.id, { active: false }, `✓ ${u.username} deactivated.`);
+  }));
+
+  tbody.querySelectorAll('[data-react]').forEach(btn => btn.addEventListener('click', async () => {
+    const u = find(btn.dataset.react); if (!u) return;
+    btn.disabled = true;
+    await updateUser(u.id, { active: true }, `✓ ${u.username} reactivated.`);
+  }));
+
+  tbody.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', async () => {
+    const u = find(btn.dataset.del); if (!u) return;
+    if (!navigator.onLine) return flash($('staffMsg'), 'You need internet to delete staff.', 'error');
+    if (!confirm(`Permanently delete ${u.username}? Their name will no longer be linked to a profile. Deactivating is safer if you might need them again.`)) return;
+    btn.textContent = "..."; btn.disabled = true;
+    try {
+      await deleteDoc(doc(db, "users", u.id));
+      flash($('staffMsg'), `Deleted ${u.username}.`, 'success');
+      await fetchUsers();
+    } catch (error) {
+      console.error(error);
+      flash($('staffMsg'), "Error deleting staff.", 'error');
+      btn.textContent = "Delete"; btn.disabled = false;
+    }
+  }));
+}
+
+function renderMoveLog() {
+  if (!currentUser || !isAdmin()) return;
+  const entries = [];
+  globalUsers.forEach(u => (Array.isArray(u.moveLog) ? u.moveLog : []).forEach(m => entries.push({ username: u.username, ...m })));
+  entries.sort((a, b) => b.at - a.at);
+  $('moveLogBody').innerHTML = entries.length
+    ? entries.slice(0, 50).map(m => `<tr><td>${getShortDateTime(m.at)}</td><td><strong>${esc(m.username)}</strong></td><td>${esc(brName(m.from))} → ${esc(brName(m.to))}</td><td>${esc(m.by || '—')}</td></tr>`).join('')
+    : `<tr><td colspan="4" class="empty">No staff moves yet.</td></tr>`;
+}
+
+function diffText(l) {
+  if (l.action !== 'edited' || !l.from || !l.to) return '';
+  const out = [];
+  if (l.from.item !== l.to.item) out.push(`Item: ${l.from.item} → ${l.to.item}`);
+  if (l.from.qty !== l.to.qty) out.push(`Qty: ${l.from.qty} → ${l.to.qty}`);
+  if (l.from.unitPrice !== l.to.unitPrice) out.push(`Price: ${fmtN(l.from.unitPrice)} → ${fmtN(l.to.unitPrice)}`);
+  if (l.from.workmanship !== l.to.workmanship) out.push(`Work: ${fmtN(l.from.workmanship)} → ${fmtN(l.to.workmanship)}`);
+  return out.join('; ');
+}
+
+async function renderActivityLog() {
+  if (!isAdmin()) return;
+  const cutoff = Date.now() - 30 * 86400000;
+  const snaps = await Promise.all(['editedAt', 'cancelledAt', 'undoAt'].map(f => getDocs(query(collection(db, "sales"), where(f, ">", cutoff)))));
+  const byId = new Map();
+  snaps.forEach(sn => sn.docs.forEach(d => byId.set(d.id, { id: d.id, ...d.data() })));
+  const entries = [];
+  byId.forEach(s => {
+    if (s.originalSaleId) return; // part-payment records are cancelled together with their sale
+    const base = { item: s.item, customer: s.customer, total: s.total, branch: br(s) };
+    if (Array.isArray(s.log) && s.log.length) {
+      s.log.forEach(l => { if (l.at > cutoff) entries.push({ ...base, ...l }); });
+    } else {
+      if (s.editedAt > cutoff) entries.push({ ...base, action: 'edited', by: s.editedBy, at: s.editedAt });
+      if (s.cancelledAt > cutoff) entries.push({ ...base, action: 'cancelled', by: s.cancelledBy, at: s.cancelledAt });
+    }
+  });
+  entries.sort((a, b) => b.at - a.at);
+  $('activityBody').innerHTML = entries.length
+    ? entries.slice(0, 60).map(l => `<tr>
+        <td>${getShortDateTime(l.at)}</td>
+        <td><span class="badge ${l.action === 'cancelled' ? 'badge-cancelled' : l.action === 'edited' ? '' : 'badge-credit'}" style="${l.action === 'cancelled' ? 'text-decoration:none;background:#fee2e2;color:#DC2626' : ''}">${esc(l.action)}</span></td>
+        <td>${esc(l.by || '—')}</td>
+        <td>${branchBadge(l.branch)}</td>
+        <td>${esc(l.item)}${l.customer ? ' <small style="color:#64748B">(' + esc(l.customer) + ')</small>' : ''}</td>
+        <td class="num">${fmtN(l.total)}</td>
+        <td><small>${esc(diffText(l))}</small></td>
+      </tr>`).join('')
+    : `<tr><td colspan="7" class="empty">No edits or cancellations in the last 30 days.</td></tr>`;
+}
+
+$('addStaffBtn').addEventListener('click', async () => {
+  const username = $('newUsername').value.trim();
+  const password = $('newPassword').value;
+  const role = $('newRole').value;
+  const branch = $('newBranch').value || 'main';
+  const btn = $('addStaffBtn'), msgBox = $('staffMsg');
+  if (!isAdmin()) return;
+  if (!navigator.onLine) return flash(msgBox, 'You need internet to add staff.', 'error');
+  if (!/^[a-z0-9._-]{3,}$/i.test(username)) return flash(msgBox, 'Username: 3+ letters, numbers, . _ - (no spaces).', 'error');
+  if (password.length < 6) return flash(msgBox, 'Password must be 6+ chars.', 'error');
+  if (globalUsers.some(u => (u.username || '').toLowerCase() === username.toLowerCase())) return flash(msgBox, 'Username already taken.', 'error');
+
+  btn.disabled = true; btn.textContent = "Creating...";
+  const secApp = initializeApp(firebaseConfig, "secondary-" + Date.now());
+  try {
+    const secAuth = getAuth(secApp);
+    const cred = await createUserWithEmailAndPassword(secAuth, formatEmail(username), password);
+    await setDoc(doc(db, "users", cred.user.uid), { username, role, branch, active: true });
+    await signOut(secAuth);
+    flash(msgBox, '✓ Staff account created!', 'success');
+    $('newUsername').value = ''; $('newPassword').value = ''; $('newRole').value = 'staff';
+    await fetchUsers();
+  } catch (error) {
+    console.error(error);
+    flash(msgBox, error.code === 'auth/email-already-in-use' ? 'That username already has a login account.' : "Error: " + error.message, 'error');
+  } finally {
+    await deleteApp(secApp).catch(() => {});
+    btn.disabled = false; btn.textContent = "Add";
+  }
+});
+
+/* ---------- RECORD SALE ---------- */
+let payMode = 'paid';
+function setPayMode(mode) {
+  payMode = mode;
+  $('payCashBtn').classList.toggle('active', mode === 'paid');
+  $('payCreditBtn').classList.toggle('active', mode === 'credit');
+  $('customerField').style.display = mode === 'credit' ? 'block' : 'none';
+  $('dueDateField').style.display = mode === 'credit' ? 'block' : 'none';
+  $('customerName').required = mode === 'credit';
+  $('saleCard').dataset.mode = mode;
+  $('modePill').textContent = mode === 'credit' ? 'Credit sale (customer owes)' : 'Paid sale';
+}
+$('payCashBtn').addEventListener('click', () => setPayMode('paid'));
+$('payCreditBtn').addEventListener('click', () => setPayMode('credit'));
+
+$('saleForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const item = $('itemName').value.trim();
+  const qty = Number($('itemQty').value);
+  const unitPrice = Number($('itemPrice').value);
+  const workmanship = Number($('workmanship').value) || 0;
+  const customerRaw = normName($('customerName').value);
+  const dueDate = $('dueDate').value;
+  const btn = $('logSaleBtn');
+
+  if (!item) return;
+  if (!(qty > 0)) return flash($('saleMsg'), 'Quantity must be > 0.', 'error');
+  if (!(unitPrice >= 0)) return flash($('saleMsg'), 'Price must be >= 0.', 'error');
+  if (!(workmanship >= 0)) return flash($('saleMsg'), 'Workmanship must be >= 0.', 'error');
+  if (payMode === 'credit' && !customerRaw) return flash($('saleMsg'), 'Customer name required.', 'error');
+
+  const total = round2(qty * unitPrice + workmanship);
+  if (total >= LARGE_SALE && !confirm(`Large sale: ${qty} × ${item} = ${fmtN(total)}.\nIs this amount correct?`)) return;
+
+  btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    // make sure we know which branch this person is in right now (they may have been moved)
+    const sync = await syncMyProfile(true);
+    if (sync === 'inactive') return;
+    const branch = isAdmin() ? ($('saleBranch').value || 'main') : (currentUser.branch || 'main');
+    const customer = payMode === 'credit' ? rememberCustomer(customerRaw) : '';
+    const saleData = {
+      item, qty, unitPrice, workmanship,
+      total,
+      payment: payMode, customer,
+      dueDate: payMode === 'credit' && dueDate ? dueDate : null,
+      settled: payMode === 'paid', settledAt: null,
+      workPaid: workmanship > 0 ? false : true, workPaidAt: null,
+      cancelled: false, cancelledAt: null,
+      branch,
+      userId: currentUser.uid, username: currentUser.username,
+      dateKey: getTodayString(), ts: Date.now()
+    };
+    const ref = doc(collection(db, "sales"));
+    const synced = await commit(setDoc(ref, saleData));
+    globalSalesToday.push({ id: ref.id, ...saleData });
+    const label = payMode === 'credit' ? `on credit for ${customer}` : 'paid';
+    flash($('saleMsg'), `✓ Logged ${qty} × ${item} — ${fmtN(saleData.total)} (${label}) at ${brName(branch)}${synced ? '' : ' — saved on this phone, will sync when online'}`, 'success');
+    $('saleForm').reset(); $('itemQty').value = 1; $('workmanship').value = 0; setPayMode('paid');
+    renderRecordStats();
+  } catch (error) {
+    console.error(error);
+    flash($('saleMsg'), 'Error saving sale.', 'error');
+  } finally { btn.disabled = false; btn.textContent = "Log Sale"; }
+});
+
+/* ---------- HISTORY CONTROLS / EXPORT ---------- */
+['filterText', 'filterStaff', 'filterPay'].forEach(id => $(id).addEventListener(id === 'filterText' ? 'input' : 'change', renderHistory));
+
+$('exportBtn').addEventListener('click', () => {
+  if (!lastFiltered.length) return alert("There is nothing to export for this period and filter.");
+  const r = { from: $('historyFrom').value, to: $('historyTo').value };
+  const list = [...lastFiltered].sort((a, b) => a.ts - b.ts);
+  const tag = scope() === 'both' ? 'both-branches' : scope();
+  downloadFile(`sales_${r.from}_to_${r.to}_${tag}.csv`, salesToCsv(list), 'text/csv;charset=utf-8');
+});
+
+/* ---------- REPORTS (daily / weekly / monthly) ---------- */
+function reportRange(type, dateStr) {
+  const d = toDate(dateStr);
+  let a = new Date(d), b = new Date(d);
+  if (type === 'weekly') { a.setDate(d.getDate() - ((d.getDay() + 6) % 7)); b = new Date(a); b.setDate(a.getDate() + 6); }
+  if (type === 'monthly') { a = new Date(d.getFullYear(), d.getMonth(), 1); b = new Date(d.getFullYear(), d.getMonth() + 1, 0); }
+  return [dayKey(a), dayKey(b)];
+}
+
+let repToken = 0;
+async function renderReport() {
+  if (!currentUser || !seesMoney()) return;
+  const out = $('repOut');
+  const type = $('repType').value;
+  const dateStr = $('repDate').value || getTodayString();
+  const [from, to] = reportRange(type, dateStr);
+  const my = ++repToken;
+  out.className = 'empty'; out.innerHTML = 'Loading report…';
+  let all;
+  try {
+    const snap = await getDocs(rangeQuery(from, to));
+    all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) { console.error(e); if (my === repToken) out.innerHTML = 'Error loading the report.'; return; }
+  if (my !== repToken) return;
+
+  const scoped = all.filter(inScope);
+  const sales = scoped.filter(sold);
+  const cancelled = scoped.filter(s => s.cancelled && !s.originalSaleId);
+  const a = aggSales(sales);
+
+  const days = [];
+  for (let d = toDate(from); dayKey(d) <= to; d.setDate(d.getDate() + 1)) days.push(dayKey(d));
+
+  const table = (heads, rows) => `<div class="table-wrap"><table><thead><tr>${heads.map((h, i) => `<th${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const row = cells => `<tr>${cells.map((c, i) => `<td${i ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`;
+
+  let html = `<div class="rep-title">${type.charAt(0).toUpperCase() + type.slice(1)} Sales Report</div>
+    <div class="rep-meta">${from === to ? getDateString(from) : getDateString(from) + ' to ' + getDateString(to)} · ${esc(scopeLabel())} · Created ${new Date().toLocaleString()}</div>
+    <div class="summary">
+      <div class="stat"><div class="label">Sales</div><div class="value">${a.count}</div></div>
+      <div class="stat"><div class="label">Items Sold</div><div class="value">${a.items}</div></div>
+      <div class="stat"><div class="label">Cash Collected</div><div class="value">${fmtN(a.collected)}</div></div>
+      <div class="stat warn"><div class="label">On Credit (Unpaid)</div><div class="value">${fmtN(a.credit)}</div></div>
+      <div class="stat blue"><div class="label">Total Value</div><div class="value">${fmtN(a.total)}</div></div>
+      <div class="stat"><div class="label">Workmanship</div><div class="value">${fmtN(a.work)}</div></div>
+      <div class="stat"><div class="label">Cancelled</div><div class="value">${cancelled.length}</div></div>
+    </div>`;
+
+  if (scope() === 'both') {
+    html += `<div class="rep-h">By branch</div><div class="table-wrap">${branchTableHtml(all.filter(sold))}</div>`;
+  }
+  if (days.length > 1) {
+    html += `<div class="rep-h">By day</div>` + table(['Date', 'Sales', 'Cash In', 'On Credit', 'Total', 'Work'], days.map(day => {
+      const x = aggSales(sales.filter(s => s.dateKey === day));
+      return row([getDateString(day), x.count, fmtN(x.collected), fmtN(x.credit), fmtN(x.total), fmtN(x.work)]);
+    }));
+  }
+  const byStaff = {};
+  sales.forEach(s => { const t = byStaff[s.username] || (byStaff[s.username] = []); t.push(s); });
+  const staffRows = Object.entries(byStaff).map(([n, list]) => [n, aggSales(list)]).sort((x, y) => y[1].total - x[1].total);
+  html += `<div class="rep-h">By staff</div>` + (staffRows.length
+    ? table(['Staff', 'Sales', 'Total', 'Work'], staffRows.map(([n, x]) => row([esc(n), x.count, fmtN(x.total), fmtN(x.work)])))
+    : `<div class="empty">No sales in this period.</div>`);
+
+  const totals = {};
+  sales.forEach(s => { totals[s.item] = (totals[s.item] || 0) + (s.qty || 0); });
+  const top = Object.entries(totals).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  html += `<div class="rep-h">Top items</div>` + (top.length
+    ? table(['Item', 'Qty sold'], top.map(([n, q]) => row([esc(n), q])))
+    : `<div class="empty">No items sold in this period.</div>`);
+
+  out.className = '';
+  out.innerHTML = html;
+}
+$('repType').addEventListener('change', () => { if (currentUser) renderReport().catch(console.error); });
+$('repDate').addEventListener('change', () => { if (currentUser) renderReport().catch(console.error); });
+$('repPrintBtn').addEventListener('click', () => window.print());
+
+/* ---------- BACKUP (admin) ---------- */
+async function loadAllSales() {
+  const snap = await getDocs(collection(db, "sales"));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts);
+}
+$('backupCsvBtn').addEventListener('click', async () => {
+  if (!isAdmin()) return;
+  const msg = $('backupMsg'), btn = $('backupCsvBtn');
+  if (!navigator.onLine) return flash(msg, 'You need internet for a backup.', 'error');
+  btn.disabled = true; flash(msg, 'Collecting all sales…');
+  try {
+    const list = await loadAllSales();
+    downloadFile(`all_sales_backup_${getTodayString()}.csv`, salesToCsv(list), 'text/csv;charset=utf-8');
+    flash(msg, `✓ Downloaded ${list.length} records.`, 'success');
+  } catch (e) { console.error(e); flash(msg, 'Backup failed. Try again on better internet.', 'error'); }
+  finally { btn.disabled = false; }
+});
+$('backupJsonBtn').addEventListener('click', async () => {
+  if (!isAdmin()) return;
+  const msg = $('backupMsg'), btn = $('backupJsonBtn');
+  if (!navigator.onLine) return flash(msg, 'You need internet for a backup.', 'error');
+  btn.disabled = true; flash(msg, 'Collecting everything…');
+  try {
+    const [sales, usersSnap] = await Promise.all([loadAllSales(), getDocs(collection(db, "users"))]);
+    const users = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    downloadFile(`shop_full_backup_${getTodayString()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), sales, users }, null, 1), 'application/json');
+    flash(msg, `✓ Backed up ${sales.length} sales and ${users.length} staff accounts.`, 'success');
+  } catch (e) { console.error(e); flash(msg, 'Backup failed. Try again on better internet.', 'error'); }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- CLEANUP ---------- */
+$('cleanupBtn').addEventListener('click', async () => {
+  if (currentUser.role !== 'admin') return;
+  if (!navigator.onLine) return alert("You need internet for this.");
+  if (!confirm("WARNING: This will permanently delete sales older than 1 year (unpaid debts and unpaid workmanship are kept). This cannot be undone. Proceed?")) return;
+  const btn = $('cleanupBtn');
+  btn.textContent = "Deleting..."; btn.disabled = true;
+  try {
+    const cutoff = Date.now() - 365 * 86400000;
+    const snap = await getDocs(query(collection(db, "sales"), where("ts", "<", cutoff)));
+    const toDelete = snap.docs.filter(d => {
+      const s = d.data();
+      const openDebt = s.payment === 'credit' && !s.settled && !s.cancelled;
+      const openWork = s.workmanship > 0 && s.workPaid === false && !s.cancelled;
+      return !openDebt && !openWork;
+    });
+    if (!toDelete.length) { alert("No data older than 1 year found."); return; }
+    for (let i = 0; i < toDelete.length; i += 400) {
+      const batch = writeBatch(db);
+      toDelete.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+      await batch.commit();
+    }
+    alert(`Successfully deleted ${toDelete.length} old sales records.`);
+  } catch (e) { console.error(e); alert("Error during cleanup."); }
+  finally { btn.textContent = "Delete Data Older Than 1 Year"; btn.disabled = false; }
+});
+
+/* ---------- UI: menu drawer, password eye, live total, phone-friendly tables ---------- */
+$('menuBtn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+$('bnMenu').addEventListener('click', () => document.body.classList.add('nav-open'));
+$('scrim').addEventListener('click', closeNav);
+$('dashNewSale').addEventListener('click', () => switchTab('record'));
+
+$('pwToggle').addEventListener('click', () => {
+  const p = $('loginPass'), show = p.type === 'password';
+  p.type = show ? 'text' : 'password';
+  $('pwToggleIcon').firstElementChild.setAttribute('href', show ? '#i-eyeoff' : '#i-eye');
+});
+
+function updateSalePreview() {
+  const t = (Number($('itemQty').value) || 0) * (Number($('itemPrice').value) || 0) + (Number($('workmanship').value) || 0);
+  $('salePreview').textContent = fmtN(round2(t));
+}
+['itemQty', 'itemPrice', 'workmanship'].forEach(id => $(id).addEventListener('input', updateSalePreview));
+$('saleForm').addEventListener('reset', () => setTimeout(updateSalePreview, 0));
+updateSalePreview();
+
+// On phones the tables turn into cards. This copies each column heading onto its cells so the cards can show it.
+function labelRows(tbody) {
+  const table = tbody.closest('table');
+  if (!table) return;
+  const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+  tbody.querySelectorAll('tr').forEach(tr => [...tr.children].forEach((td, i) => {
+    if (!td.hasAttribute('colspan')) td.setAttribute('data-label', heads[i] || '');
+  }));
+}
+const rowObserver = new MutationObserver(muts => muts.forEach(m => labelRows(m.target)));
+document.querySelectorAll('table.stack tbody').forEach(tb => rowObserver.observe(tb, { childList: true }));
+
+</script>
+</body>
+</html>
