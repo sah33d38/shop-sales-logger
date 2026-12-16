@@ -208,6 +208,22 @@ table.hide-branch .col-branch{display:none!important}
 .danger-zone{border:1px solid #FBC9C9;background:#FFFAFA}
 .danger-zone h2{color:#C62828}
 
+/* ---------- LISTS, TOGGLES, WHATSAPP ---------- */
+.seg{display:inline-flex;background:#EAF0FA;border-radius:10px;padding:3px}
+.seg button{background:transparent;color:var(--muted);padding:7px 14px;font-size:13px;border-radius:8px}
+.seg button.active{background:#fff;color:var(--primary);box-shadow:0 1px 3px rgba(20,43,85,.14)}
+.hl-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:12px 4px;border-bottom:1px solid #EDF1F9}
+.hl-row:last-child{border-bottom:none}
+.hl-row.cancelled{opacity:.62}
+.hl-main{min-width:0;flex:1 1 190px}
+.hl-main small{display:block;color:var(--muted);margin-top:2px}
+.hl-tag{font-size:11px;color:var(--muted);background:#EEF2F9;border-radius:6px;padding:1px 6px}
+.hl-right{text-align:right}
+.hl-row .row-actions{flex:1 1 100%;justify-content:flex-end}
+.wa-btn{background:#DDF5EA;color:#0B7A4E}
+.f-two{grid-column:span 2}
+.search-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.search-row input{flex:1;min-width:200px}
 /* ---------- TABLET + PHONE ---------- */
 @media(max-width:991px){
   .sidebar{transform:translateX(-100%);transition:transform .22s}
@@ -233,7 +249,7 @@ table.hide-branch .col-branch{display:none!important}
   .kpi-icon{width:36px;height:36px}
   .form-grid{grid-template-columns:1fr 1fr}
   .f-item,.f-half,.f-work{grid-column:1/-1}
-  .f-sm{grid-column:span 1}
+  .f-sm,.f-two{grid-column:span 1}
   .filter-bar{flex-direction:column;align-items:stretch}
   .filter-bar input,.filter-bar select{width:100%}
   .chart-label{width:90px}
@@ -287,6 +303,7 @@ table.hide-branch .col-branch{display:none!important}
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.5 7.5C3.8 9.3 2 12 2 12s3.6 6 10 6c1.5 0 2.8-.3 4-.8"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></symbol>
 </svg>
@@ -332,6 +349,7 @@ table.hide-branch .col-branch{display:none!important}
     <nav class="nav">
       <button class="tab nav-item active" data-tab="dashboard"><svg class="ic"><use href="#i-home"/></svg>Dashboard</button>
       <button class="tab nav-item" data-tab="record"><svg class="ic"><use href="#i-plus"/></svg>Record Sale</button>
+      <button class="tab nav-item" data-tab="wanted"><svg class="ic"><use href="#i-box"/></svg>Unavailable Goods</button>
       <button class="tab nav-item" data-tab="history"><svg class="ic"><use href="#i-list"/></svg>Sales History</button>
       <button class="tab nav-item" data-tab="credits"><svg class="ic"><use href="#i-wallet"/></svg>Credit / Debts</button>
       <button class="tab nav-item" data-tab="analytics"><svg class="ic"><use href="#i-chart"/></svg>Analytics &amp; Payroll</button>
@@ -376,6 +394,10 @@ table.hide-branch .col-branch{display:none!important}
         <div class="stat blue kpi"><div class="kpi-icon warn"><svg class="ic"><use href="#i-trend"/></svg></div><div><div class="label">My Earnings (Today)</div><div class="value" id="statMyWork">₦0.00</div></div></div>
         <div class="stat danger kpi"><div class="kpi-icon danger"><svg class="ic"><use href="#i-alert"/></svg></div><div><div class="label">Total Outstanding Debt</div><div class="value" id="statTotalDebt">₦0.00</div></div></div>
       </div>
+      <div class="card" id="myWorkCard">
+        <div class="card-head"><h2>My workmanship</h2><input type="date" id="myWorkDate" style="width:auto;padding:8px 10px;font-size:14px" aria-label="Choose a day"></div>
+        <div id="myWorkList"></div>
+      </div>
       <div class="card hidden" id="branchTodayCard">
         <h2>Today: Both Branches Together</h2>
         <div class="table-wrap" id="branchTodayTable"></div>
@@ -404,6 +426,7 @@ table.hide-branch .col-branch{display:none!important}
             <div class="field f-sm"><label for="itemPrice">Unit Price (₦)</label><input id="itemPrice" type="number" min="0" step="0.01" placeholder="0.00" required></div>
             <div class="field f-work"><label for="workmanship">Workmanship (₦)</label><input id="workmanship" type="number" min="0" step="0.01" placeholder="0.00" value="0"></div>
             <div class="field f-half" id="customerField" style="display:none"><label for="customerName">Customer Name <span style="color:#DC2626">*</span></label><input id="customerName" list="customerList" autocomplete="off" placeholder="e.g. Emeka"><datalist id="customerList"></datalist></div>
+            <div class="field f-half" id="phoneField" style="display:none"><label for="customerPhone">Customer Phone <span style="font-weight:400">(optional)</span></label><input id="customerPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 08012345678"></div>
             <div class="field f-half" id="dueDateField" style="display:none"><label for="dueDate">Due Date <span style="font-weight:400">(optional)</span></label><input id="dueDate" type="date"></div>
           </div>
           <div class="total-preview"><span>Sale total</span><strong id="salePreview">₦0.00</strong></div>
@@ -413,11 +436,39 @@ table.hide-branch .col-branch{display:none!important}
       </div>
     </section>
 
+    <section id="tab-wanted" class="hidden">
+      <div class="card">
+        <h2>Record unavailable goods</h2>
+        <p class="hint">Write down goods a customer asked for that you did not have, so you remember to restock them.</p>
+        <div class="form-grid">
+          <div class="field f-item"><label for="wantItem">Item wanted</label><input id="wantItem" placeholder="e.g. iPhone 11 screen"></div>
+          <div class="field f-sm"><label for="wantQty">How many</label><input id="wantQty" type="number" min="1" step="1" value="1"></div>
+          <div class="field f-two hidden" id="wantBranchField"><label for="wantBranch">Asked at</label><select id="wantBranch"></select></div>
+          <div class="field f-half"><label for="wantCustomer">Customer name or phone <span style="font-weight:400">(optional)</span></label><input id="wantCustomer" placeholder="e.g. Emeka or 08012345678"></div>
+          <div class="field f-half" style="align-self:end"><button class="btn-primary" id="wantAddBtn" style="width:100%">Add to list</button></div>
+        </div>
+        <div class="form-msg" id="wantMsg"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Goods customers asked for <small id="wantCount" style="color:var(--muted);font-weight:600;margin-left:6px"></small></h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <div class="seg" id="wantSeg"><button type="button" data-f="open" class="active">Waiting</button><button type="button" data-f="available">Available</button><button type="button" data-f="all">All</button></div>
+            <button class="wa-btn btn-small" id="wantShareBtn">💬 Share list</button>
+          </div>
+        </div>
+        <div id="wantList"><div class="empty">Loading…</div></div>
+      </div>
+    </section>
+
     <section id="tab-history" class="hidden">
       <div class="card">
         <div class="card-head">
           <h2>Sales History</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="seg" id="histViewSeg"><button type="button" data-view="list" class="active">List</button><button type="button" data-view="table">Table</button></div>
           <button class="btn-secondary btn-small" id="exportBtn"><svg class="ic" style="width:16px;height:16px"><use href="#i-down"/></svg>Export to Excel</button>
+          </div>
         </div>
         <div class="range-bar">
           <div class="field"><label for="historyPreset">Period</label><select id="historyPreset"></select></div>
@@ -442,7 +493,8 @@ table.hide-branch .col-branch{display:none!important}
           <div class="stat"><div class="label">Paid</div><div class="value" id="histPaid">₦0.00</div></div>
           <div class="stat warn"><div class="label">Unpaid</div><div class="value" id="histUnpaid">₦0.00</div></div>
         </div>
-        <div class="table-wrap">
+        <div id="historyList"></div>
+        <div class="table-wrap hidden" id="historyTableWrap">
           <table id="historyTable" class="stack">
             <thead><tr><th>When</th><th>Item</th><th>Customer</th><th>Staff</th><th class="col-branch">Branch</th><th>Status</th><th class="num">Qty</th><th class="num">Work (₦)</th><th class="num">Total ₦</th><th></th></tr></thead>
             <tbody id="historyBody"></tbody>
@@ -456,7 +508,9 @@ table.hide-branch .col-branch{display:none!important}
         <h2>Outstanding Debts</h2>
         <p class="hint">Debt colours show how long the oldest item has been unpaid: yellow 7+ days, orange 14+ days, red 30+ days.</p>
         <div class="summary"><div class="stat danger"><div class="label">Total Owed to Shop</div><div class="value" id="debtTotalTop">₦0.00</div></div></div>
+        <div class="search-row"><input id="debtSearch" type="search" placeholder="Search customer name…" autocomplete="off"><small id="debtSearchInfo" style="color:var(--muted);font-weight:600"></small></div>
         <div id="debtList"></div>
+        <div id="debtNoMatch" class="empty hidden">No customer matches your search.</div>
       </div>
       <div class="card">
         <h2>Settled &amp; Cancelled Credits (Last 90 Days)</h2>
@@ -706,11 +760,13 @@ if ('serviceWorker' in navigator) {
    ============================================================ */
 const BRANCHES = { main: 'Main Branch', other: 'Other Branch' };
 const BRANCH_KEYS = Object.keys(BRANCHES);
+const SHOP_NAME = '';   // optional: your shop name, added at the end of WhatsApp debt messages
 const LARGE_SALE = 500000;
 const MAX_RANGE_DAYS = 93;
 
 let currentUser = null, globalUsers = [], globalSalesToday = [], historySales = [], lastFiltered = [];
 let viewBranch = 'both', currentTab = 'record', lastTodayFetch = 0, lastSync = 0;
+let wantedItems = [], wantedFilter = 'open';
 
 const $ = id => document.getElementById(id);
 const fmtN = n => '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -741,7 +797,7 @@ const statusText = s => s.cancelled ? 'Cancelled' : (s.payment === 'paid' ? 'Pai
 const formatEmail = u => u.trim().toLowerCase() + "@shop.local";
 const isCollected = s => s.payment === 'paid' || (s.payment === 'credit' && s.settled);
 
-const PAGE_TITLES = { dashboard: 'Dashboard', record: 'Record Sale', history: 'Sales History', credits: 'Credit / Debts', analytics: 'Analytics & Payroll', reports: 'Reports', staff: 'Staff', admin: 'Backup & Data' };
+const PAGE_TITLES = { dashboard: 'Dashboard', record: 'Record Sale', wanted: 'Unavailable Goods', history: 'Sales History', credits: 'Credit / Debts', analytics: 'Analytics & Payroll', reports: 'Reports', staff: 'Staff', admin: 'Backup & Data' };
 function closeNav() { document.body.classList.remove('nav-open'); }
 
 /* ---------- BRANCH + ROLE HELPERS ---------- */
@@ -765,6 +821,25 @@ function fillBranchSelect(id, withBoth) {
 fillBranchSelect('viewBranch', true);
 fillBranchSelect('saleBranch', false);
 fillBranchSelect('newBranch', false);
+fillBranchSelect('wantBranch', false);
+
+/* ---------- PHONE + WHATSAPP ---------- */
+// Nigerian numbers: 0803... becomes 234803... which is what WhatsApp links need.
+function normPhone(raw) {
+  const d = String(raw || '').replace(/[^\d]/g, '');
+  if (!d) return { ok: true, value: '' };
+  let n = d;
+  if (n.startsWith('234')) { /* already international */ }
+  else if (n.startsWith('0')) n = '234' + n.slice(1);
+  else if (n.length === 10) n = '234' + n;
+  return { ok: n.length >= 12 && n.length <= 15, value: n };
+}
+const prettyPhone = p => p && String(p).startsWith('234') ? '0' + String(p).slice(3) : (p || '');
+function openWhatsApp(phone, text) {
+  const url = 'https://wa.me/' + (phone || '') + '?text=' + encodeURIComponent(text);
+  const w = window.open(url, '_blank');
+  if (!w) window.location.href = url;
+}
 
 /* ---------- DATE RANGES (History + Analytics) ---------- */
 const PRESETS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['last7', 'Last 7 days'], ['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['last30', 'Last 30 days'], ['custom', 'Custom dates']];
@@ -869,6 +944,7 @@ function applyRoleUI() {
   $('viewBar').classList.toggle('hidden', !admin);
   ['adminPayrollWrap', 'adminCleanupWrap', 'adminBackupWrap', 'branchTodayCard', 'anaBranchCard', 'moveLogCard', 'activityCard'].forEach(id => $(id).classList.toggle('hidden', !admin));
   $('saleBranchField').classList.toggle('hidden', !admin);
+  $('wantBranchField').classList.toggle('hidden', !admin);
   $('staffEarningsWrap').classList.toggle('hidden', admin);
   $('eodReportWrap').classList.toggle('hidden', !money);
   $('anaSummaryWrap').classList.toggle('hidden', !money);
@@ -917,6 +993,7 @@ updateOnlineBar();
 const normName = n => String(n || '').trim().replace(/\s+/g, ' ');
 const custKey = n => normName(n || 'unknown').toLowerCase();
 const customerNames = new Map();
+const customerPhones = new Map();
 function renderCustomerList() {
   $('customerList').innerHTML = [...customerNames.values()].sort().map(n => `<option value="${esc(n)}"></option>`).join('');
 }
@@ -929,8 +1006,9 @@ function rememberCustomer(name) {
 }
 async function loadCustomerNames() {
   const snap = await getDocs(query(collection(db, "sales"), where("payment", "==", "credit"), where("settled", "==", false)));
-  snap.docs.map(d => d.data()).filter(sold).forEach(s => rememberCustomer(s.customer));
-  globalSalesToday.forEach(s => rememberCustomer(s.customer));
+  const learn = s => { rememberCustomer(s.customer); if (s.phone) customerPhones.set(custKey(s.customer), s.phone); };
+  snap.docs.map(d => d.data()).filter(sold).forEach(learn);
+  globalSalesToday.forEach(learn);
 }
 
 
@@ -984,7 +1062,7 @@ onAuthStateChanged(auth, async user => {
     }
   } else {
     currentUser = null; globalUsers = []; globalSalesToday = []; historySales = []; lastFiltered = [];
-    customerNames.clear(); renderCustomerList();
+    customerNames.clear(); customerPhones.clear(); renderCustomerList(); wantedItems = [];
     $('editModal').classList.add('hidden'); $('pwModal').classList.add('hidden'); $('partialModal').classList.add('hidden');
     $('loginScreen').classList.remove('hidden');
     $('loadingScreen').classList.add('hidden');
@@ -1046,6 +1124,7 @@ async function fetchHistory() {
   if (!r) return;
   const my = ++histToken;
   $('historyBody').innerHTML = `<tr><td colspan="10" class="empty">Loading...</td></tr>`;
+  $('historyList').innerHTML = `<div class="empty">Loading...</div>`;
   try {
     const snap = await getDocs(rangeQuery(r.from, r.to));
     if (my !== histToken) return;
@@ -1053,7 +1132,7 @@ async function fetchHistory() {
     renderHistory();
   } catch (err) {
     console.error(err);
-    if (my === histToken) $('historyBody').innerHTML = `<tr><td colspan="10" class="empty">Error loading sales.</td></tr>`;
+    if (my === histToken) { $('historyBody').innerHTML = `<tr><td colspan="10" class="empty">Error loading sales.</td></tr>`; $('historyList').innerHTML = `<div class="empty">Error loading sales.</div>`; }
   }
 }
 
@@ -1074,11 +1153,13 @@ function switchTab(tabName) {
   $('pageTitle').textContent = PAGE_TITLES[tabName];
   closeNav(); window.scrollTo(0, 0);
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
-  ['dashboard', 'record', 'history', 'credits', 'analytics', 'reports', 'staff', 'admin'].forEach(n => $('tab-' + n).classList.toggle('hidden', tabName !== n));
+  ['dashboard', 'record', 'wanted', 'history', 'credits', 'analytics', 'reports', 'staff', 'admin'].forEach(n => $('tab-' + n).classList.toggle('hidden', tabName !== n));
   const fail = e => console.error(e);
   syncMyProfile().then(r => { if (r === 'changed') switchTab(currentTab); });
 
+  if (tabName === 'wanted') renderWanted().catch(fail);
   if (tabName === 'dashboard') {
+    $('myWorkDate').value = getTodayString();
     renderRecordStats();
     if (Date.now() - lastTodayFetch > 30000) fetchToday().catch(fail);
   }
@@ -1126,6 +1207,7 @@ function renderRecordStats() {
   $('dashScope').textContent = (isAdmin() ? 'Showing: ' : 'Your branch: ') + scopeLabel();
   $('dashDate').textContent = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   renderDashRecent(scoped);
+  renderMyWork().catch(console.error);
 }
 
 function renderDashRecent(scoped) {
@@ -1134,6 +1216,35 @@ function renderDashRecent(scoped) {
     <div><strong>${esc(s.item)}</strong>${s.qty > 1 ? ' ×' + s.qty : ''}<small>${getDateTimeString(s.ts)} · ${esc(s.username)}${scope() === 'both' ? ' · ' + esc(brName(br(s))) : ''}${s.customer ? ' · ' + esc(s.customer) : ''}</small></div>
     <div style="text-align:right"><strong>${fmtN(s.total)}</strong><br>${s.payment === 'credit' && !s.settled ? '<span class="badge badge-credit">Credit</span>' : '<span class="badge badge-paid">Paid</span>'}</div>
   </div>`).join('') : '<div class="empty">No sales recorded yet today.</div>';
+}
+
+/* ---------- MY WORKMANSHIP (every job, for any day) ---------- */
+let myWorkReq = 0;
+async function renderMyWork() {
+  if (!currentUser) return;
+  const dateVal = $('myWorkDate').value || getTodayString();
+  const my = ++myWorkReq;
+  let list;
+  if (dateVal === getTodayString()) {
+    list = globalSalesToday.filter(s => s.userId === currentUser.uid);
+  } else {
+    try {
+      const snap = await getDocs(query(collection(db, "sales"), where("userId", "==", currentUser.uid), where("dateKey", "==", dateVal)));
+      list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (e) { console.error(e); if (my === myWorkReq) $('myWorkList').innerHTML = '<div class="empty">Could not load this day.</div>'; return; }
+    if (my !== myWorkReq) return;
+  }
+  const jobs = list.filter(s => !s.cancelled && s.workmanship > 0).sort((a, b) => a.ts - b.ts);
+  const total = sum(jobs, s => s.workmanship);
+  const unpaid = sum(jobs.filter(s => s.workPaid === false), s => s.workmanship);
+  $('myWorkList').innerHTML = jobs.length
+    ? jobs.map((s, i) => `<div class="recent-row">
+        <div><strong>${i + 1}. ${esc(s.item)}</strong>${s.qty > 1 ? ' ×' + s.qty : ''}<small>${getDateTimeString(s.ts)}${s.customer ? ' · ' + esc(s.customer) : ''}</small></div>
+        <div style="text-align:right"><strong>${fmtN(s.workmanship)}</strong><br>${s.workPaid === false ? '<span class="badge badge-credit">Not paid yet</span>' : '<span class="badge badge-paid">Paid</span>'}</div>
+      </div>`).join('') +
+      `<div class="recent-row" style="font-weight:700"><div>Total for the day (${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'})</div><div>${fmtN(total)}</div></div>` +
+      (unpaid ? `<div class="hint" style="margin:6px 0 0">Still to be paid to you: ${fmtN(unpaid)}</div>` : '')
+    : '<div class="empty">No workmanship recorded on this day.</div>';
 }
 
 async function calculateTotalDebt() {
@@ -1206,6 +1317,26 @@ async function cancelSale(saleId) {
 }
 
 /* ---------- HISTORY ---------- */
+let historyView = (() => { try { return localStorage.getItem('historyView') === 'table' ? 'table' : 'list'; } catch (e) { return 'list'; } })();
+
+function wireHistoryActions(root) {
+  root.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => {
+    const s = historySales.find(x => x.id === btn.dataset.edit);
+    if (s) openEditModal(s);
+  }));
+  root.querySelectorAll('[data-cancel]').forEach(btn => btn.addEventListener('click', async () => {
+    if (!confirm("Are you sure you want to CANCEL this sale? It will be marked as returned and removed from revenue.")) return;
+    btn.textContent = "..."; btn.disabled = true;
+    try {
+      await cancelSale(btn.dataset.cancel);
+      await reloadSales();
+    } catch (e) {
+      console.error(e); alert("Error cancelling sale.");
+      btn.textContent = "Cancel"; btn.disabled = false;
+    }
+  }));
+}
+
 function renderHistory() {
   if (!currentUser) return;
   const text = $('filterText').value.trim().toLowerCase();
@@ -1213,7 +1344,11 @@ function renderHistory() {
   const pay = $('filterPay').value;
   const money = seesMoney();
   const multiDay = $('historyFrom').value !== $('historyTo').value;
+  const view = historyView;
   $('historyTable').classList.toggle('hide-branch', scope() !== 'both');
+  $('historyTableWrap').classList.toggle('hidden', view !== 'table');
+  $('historyList').classList.toggle('hidden', view !== 'list');
+  document.querySelectorAll('#histViewSeg button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
 
   const filtered = historySales
     .filter(inScope)
@@ -1240,43 +1375,50 @@ function renderHistory() {
   $('histPaid').textContent = money ? fmtN(totalVal - unpaidVal) : '***';
   $('histUnpaid').textContent = money ? fmtN(unpaidVal) : '***';
 
-  const tbody = $('historyBody');
-  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="10" class="empty">No sales found.</td></tr>`; return; }
+  const tbody = $('historyBody'), listEl = $('historyList');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty">No sales found.</td></tr>`;
+    listEl.innerHTML = `<div class="empty">No sales found.</div>`;
+    return;
+  }
 
-  tbody.innerHTML = filtered.map(s => {
+  const actions = s => {
     const editable = !s.cancelled && !s.originalSaleId;
     const canEdit = editable && isAdmin();
     const canCancel = editable && (isAdmin() || isManager() || s.userId === currentUser.uid);
-    return `<tr style="${s.cancelled ? 'opacity:.6;' : ''}">
+    return (canEdit ? `<button class="btn-secondary btn-small" data-edit="${s.id}">Edit</button>` : '') +
+      (canCancel ? `<button class="btn-danger btn-small" data-cancel="${s.id}">Cancel</button>` : '');
+  };
+  const by = s => s.cancelled && s.cancelledBy ? `<br><small style="color:#64748B">by ${esc(s.cancelledBy)}</small>` : '';
+
+  if (view === 'table') {
+    listEl.innerHTML = '';
+    tbody.innerHTML = filtered.map(s => `<tr style="${s.cancelled ? 'opacity:.6;' : ''}">
     <td>${multiDay ? getShortDateTime(s.ts) : getDateTimeString(s.ts)}</td>
     <td>${esc(s.item)}${s.qty === 0 ? ' <small style="color:#64748B">(part payment)</small>' : ''}${s.editedAt ? ' <small style="color:#64748B">(edited)</small>' : ''}</td>
     <td>${s.customer ? esc(s.customer) : '—'}</td>
     <td><span class="badge">${esc(s.username)}</span></td>
     <td class="col-branch">${branchBadge(br(s))}</td>
-    <td>${statusBadge(s)}${s.cancelled && s.cancelledBy ? `<br><small style="color:#64748B">by ${esc(s.cancelledBy)}</small>` : ''}</td>
+    <td>${statusBadge(s)}${by(s)}</td>
     <td class="num">${s.qty}</td>
     <td class="num">${s.workmanship ? fmtN(s.workmanship) : '—'}</td>
     <td class="num">${fmtN(s.total)}</td>
-    <td><div class="row-actions">${canEdit ? `<button class="btn-secondary btn-small" data-edit="${s.id}">Edit</button>` : ''}${canCancel ? `<button class="btn-danger btn-small" data-cancel="${s.id}">Cancel</button>` : ''}</div></td>
-  </tr>`;
-  }).join('');
-
-  tbody.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => {
-    const s = historySales.find(x => x.id === btn.dataset.edit);
-    if (s) openEditModal(s);
-  }));
-
-  tbody.querySelectorAll('[data-cancel]').forEach(btn => btn.addEventListener('click', async () => {
-    if (!confirm("Are you sure you want to CANCEL this sale? It will be marked as returned and removed from revenue.")) return;
-    btn.textContent = "..."; btn.disabled = true;
-    try {
-      await cancelSale(btn.dataset.cancel);
-      await reloadSales();
-    } catch (e) {
-      console.error(e); alert("Error cancelling sale.");
-      btn.textContent = "Cancel"; btn.disabled = false;
-    }
-  }));
+    <td><div class="row-actions">${actions(s)}</div></td>
+  </tr>`).join('');
+    wireHistoryActions(tbody);
+  } else {
+    tbody.innerHTML = '';
+    listEl.innerHTML = filtered.map(s => {
+      const acts = actions(s);
+      return `<div class="hl-row${s.cancelled ? ' cancelled' : ''}">
+      <div class="hl-main"><strong>${esc(s.item)}</strong>${s.qty > 1 ? ' ×' + s.qty : ''}${s.qty === 0 ? ' <span class="hl-tag">part payment</span>' : ''}${s.editedAt ? ' <span class="hl-tag">edited</span>' : ''}
+        <small>${multiDay ? getShortDateTime(s.ts) : getDateTimeString(s.ts)} · ${esc(s.username)}${scope() === 'both' ? ' · ' + esc(brName(br(s))) : ''}${s.customer ? ' · ' + esc(s.customer) : ''}${s.workmanship ? ' · work ' + fmtN(s.workmanship) : ''}</small></div>
+      <div class="hl-right"><strong>${fmtN(s.total)}</strong><br>${statusBadge(s)}${by(s)}</div>
+      ${acts ? `<div class="row-actions">${acts}</div>` : ''}
+    </div>`;
+    }).join('');
+    wireHistoryActions(listEl);
+  }
 }
 
 /* ---------- EDIT SALE (admin) ---------- */
@@ -1344,23 +1486,45 @@ async function renderCredits() {
   // A customer's debt is grouped per branch, so a debt always stays with the branch that made the sale.
   const groupKey = s => custKey(s.customer) + '|' + br(s);
   const payByCustomer = {};
+  const paidOn = {};   // money already paid on each item, taken from its part-payment records
   partsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => sold(p) && p.settled).sort((a, b) => b.ts - a.ts)
-    .forEach(p => { const k = groupKey(p); if (!payByCustomer[k]) payByCustomer[k] = []; payByCustomer[k].push(p); });
+    .forEach(p => {
+      const k = groupKey(p); if (!payByCustomer[k]) payByCustomer[k] = []; payByCustomer[k].push(p);
+      if (p.originalSaleId) paidOn[p.originalSaleId] = round2((paidOn[p.originalSaleId] || 0) + p.total);
+    });
+  // every item keeps its full price; "total" on the record is only what is still owed
+  const fullPrice = it => round2(it.total + (paidOn[it.id] || 0));
 
   const byCustomer = {};
   const today = new Date().setHours(0, 0, 0, 0);
   unpaid.forEach(s => {
     const k = groupKey(s);
-    if (!byCustomer[k]) byCustomer[k] = { name: normName(s.customer) || 'Unknown', branch: br(s), items: [], total: 0, overdue: false, oldest: s.ts, payments: payByCustomer[k] || [] };
+    if (!byCustomer[k]) byCustomer[k] = { name: normName(s.customer) || 'Unknown', branch: br(s), items: [], total: 0, overdue: false, oldest: s.ts, phone: '', payments: payByCustomer[k] || [] };
     byCustomer[k].items.push(s);
     byCustomer[k].total += s.total;
+    if (!byCustomer[k].phone && s.phone) byCustomer[k].phone = s.phone;
     if (s.ts < byCustomer[k].oldest) byCustomer[k].oldest = s.ts;
     if (s.dueDate && today > toDate(s.dueDate).setHours(0, 0, 0, 0)) byCustomer[k].overdue = true;
     rememberCustomer(s.customer);
+    if (s.phone) customerPhones.set(custKey(s.customer), s.phone);
   });
-  Object.values(byCustomer).forEach(c => { c.age = Math.floor((Date.now() - c.oldest) / 86400000); });
+  Object.values(byCustomer).forEach(c => { c.age = Math.floor((Date.now() - c.oldest) / 86400000); c.total = round2(c.total); });
   const customers = Object.values(byCustomer).sort((a, b) => (b.overdue - a.overdue) || (b.age - a.age) || (b.total - a.total));
   $('debtTotalTop').textContent = fmtN(sum(unpaid, s => s.total));
+
+  // The WhatsApp message: every item at its full price, the payments received, then the balance.
+  const debtMessage = c => {
+    const lines = [`Hello ${c.name}, here is your balance with us:`, ''];
+    [...c.items].sort((a, b) => a.ts - b.ts).forEach((it, i) => {
+      lines.push(`${i + 1}. ${it.item}${it.qty > 1 ? ' x' + it.qty : ''} - ${fmtN(fullPrice(it))} (${getDateString(it.ts)})`);
+    });
+    if (c.payments.length) {
+      lines.push('', 'Payments received:');
+      [...c.payments].sort((a, b) => a.ts - b.ts).forEach(p => lines.push(`- ${getDateString(p.ts)}: ${fmtN(p.total)}`));
+    }
+    lines.push('', `*Total balance: ${fmtN(c.total)}*`, '', SHOP_NAME ? `Thank you. ${SHOP_NAME}` : 'Thank you.');
+    return lines.join('\n');
+  };
 
   const list = $('debtList');
   if (!customers.length) {
@@ -1368,7 +1532,9 @@ async function renderCredits() {
   } else {
     list.innerHTML = customers.map((c, index) => {
       const ageCls = debtAgeClass(c.age);
-      const itemsHtml = c.items.map(item => `
+      const itemsHtml = [...c.items].sort((a, b) => a.ts - b.ts).map(item => {
+        const paid = paidOn[item.id] || 0;
+        return `
         <div class="debt-item-row">
           <div>
             <strong>${esc(item.item)}</strong> ${item.qty > 0 ? `(×${item.qty})` : '(balance)'}<br>
@@ -1376,20 +1542,25 @@ async function renderCredits() {
             ${item.dueDate ? `<br><small style="color:${c.overdue ? '#DC2626' : '#64748B'}">Due: ${getDateString(item.dueDate)}</small>` : ''}
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <div style="font-weight:700">${fmtN(item.total)}</div>
+            <div style="text-align:right"><div style="font-weight:700">${fmtN(fullPrice(item))}</div>${paid > 0 ? `<small style="color:#64748B">paid ${fmtN(paid)} · balance ${fmtN(item.total)}</small>` : ''}</div>
             <button class="btn-danger btn-small" data-cancel-debt="${item.id}">Cancel Item</button>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
       const paidTotal = sum(c.payments, p => p.total);
       const paymentsHtml = c.payments.length
         ? c.payments.slice(0, 10).map(p => `<div class="debt-item-row"><div>${getDateString(p.ts)}</div><div style="font-weight:700;color:#0F8A5F">${fmtN(p.total)}</div></div>`).join('')
         : `<div style="color:#94A3B8;padding:6px 0">No part-payments yet.</div>`;
-      return `<div class="debt-card ${c.overdue ? 'overdue' : ageCls}">
+      return `<div class="debt-card ${c.overdue ? 'overdue' : ageCls}" data-name="${esc(c.name.toLowerCase())}" data-total="${c.total}">
         <div class="debt-header">
-          <div class="debt-title">${esc(c.name)} ${scope() === 'both' ? branchBadge(c.branch) : ''} ${c.overdue ? '<span class="badge" style="background:#fee2e2;color:#DC2626">⚠️ Overdue</span>' : ''} <span class="age-chip ${ageCls}">⏳ ${c.age === 0 ? 'today' : c.age + (c.age === 1 ? ' day' : ' days')}</span></div>
+          <div>
+            <div class="debt-title">${esc(c.name)} ${scope() === 'both' ? branchBadge(c.branch) : ''} ${c.overdue ? '<span class="badge" style="background:#fee2e2;color:#DC2626">⚠️ Overdue</span>' : ''} <span class="age-chip ${ageCls}">⏳ ${c.age === 0 ? 'today' : c.age + (c.age === 1 ? ' day' : ' days')}</span></div>
+            ${c.phone ? `<small style="color:#64748B">📞 ${esc(prettyPhone(c.phone))}</small>` : ''}
+          </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-weight:700;color:${c.overdue ? '#DC2626' : '#b45309'}">${fmtN(c.total)}</span>
+            <span style="font-weight:700;color:${c.overdue ? '#DC2626' : '#B45309'}">${fmtN(c.total)}</span>
             <button class="btn-secondary btn-small" data-toggle="debt-details-${index}">Details</button>
+            <button class="wa-btn btn-small" data-wa="${index}" title="${c.phone ? 'Send to this customer on WhatsApp' : 'Share on WhatsApp'}">💬 WhatsApp</button>
             <button class="btn-success btn-small" data-settle="${index}">Settle All</button>
             <button class="btn-primary btn-small" style="width:auto" data-partial="${index}">Pay Partial</button>
           </div>
@@ -1402,6 +1573,11 @@ async function renderCredits() {
     }).join('');
 
     list.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => $(b.dataset.toggle).classList.toggle('hidden')));
+
+    list.querySelectorAll('[data-wa]').forEach(btn => btn.addEventListener('click', () => {
+      const c = customers[Number(btn.dataset.wa)];
+      openWhatsApp(c.phone, debtMessage(c));
+    }));
 
     list.querySelectorAll('[data-cancel-debt]').forEach(btn => btn.addEventListener('click', async () => {
       if (!confirm("Cancel this item? It will be removed from the customer's debt as a return.")) return;
@@ -1427,13 +1603,14 @@ async function renderCredits() {
     list.querySelectorAll('[data-partial]').forEach(btn => btn.addEventListener('click', () => {
       const c = customers[Number(btn.dataset.partial)];
       partialCustomer = c;
-      $('partialCustName').innerHTML = `Customer: <strong>${esc(c.name)}</strong>${scope() === 'both' ? ' (' + esc(brName(c.branch)) + ')' : ''}<br>Total owed: <strong>${fmtN(c.total)}</strong>`;
+      $('partialCustName').innerHTML = `Customer: <strong>${esc(c.name)}</strong>${scope() === 'both' ? ' (' + esc(brName(c.branch)) + ')' : ''}<br>Total owed: <strong>${fmtN(c.total)}</strong><br><small style="color:#64748B">The money is taken from the oldest item first. Every item keeps its full price on the list.</small>`;
       $('partialAmount').value = '';
       $('partialMsg').textContent = '';
       $('partialModal').classList.remove('hidden');
       setTimeout(() => $('partialAmount').focus(), 100);
     }));
   }
+  applyDebtFilter();
 
   const cutoff = Date.now() - 90 * 86400000;
   const hs = await getDocs(query(collection(db, "sales"), where("ts", ">", cutoff)));
@@ -1471,6 +1648,19 @@ async function renderCredits() {
       await refreshAfterChange();
     } catch (e) { console.error(e); alert("Error undoing payment."); btn.disabled = false; }
   }));
+}
+
+function applyDebtFilter() {
+  const q = ($('debtSearch').value || '').trim().toLowerCase();
+  const cards = [...document.querySelectorAll('#debtList .debt-card')];
+  let shown = 0, shownTotal = 0;
+  cards.forEach(card => {
+    const match = !q || card.dataset.name.includes(q);
+    card.classList.toggle('hidden', !match);
+    if (match) { shown++; shownTotal += Number(card.dataset.total) || 0; }
+  });
+  $('debtNoMatch').classList.toggle('hidden', !(q && cards.length && shown === 0));
+  $('debtSearchInfo').textContent = q && shown ? `${shown} customer${shown === 1 ? '' : 's'} · ${fmtN(round2(shownTotal))}` : '';
 }
 
 /* ---------- PARTIAL PAYMENT MODAL ---------- */
@@ -1756,6 +1946,7 @@ function setPayMode(mode) {
   $('payCreditBtn').classList.toggle('active', mode === 'credit');
   $('customerField').style.display = mode === 'credit' ? 'block' : 'none';
   $('dueDateField').style.display = mode === 'credit' ? 'block' : 'none';
+  $('phoneField').style.display = mode === 'credit' ? 'block' : 'none';
   $('customerName').required = mode === 'credit';
   $('saleCard').dataset.mode = mode;
   $('modePill').textContent = mode === 'credit' ? 'Credit sale (customer owes)' : 'Paid sale';
@@ -1771,6 +1962,7 @@ $('saleForm').addEventListener('submit', async e => {
   const workmanship = Number($('workmanship').value) || 0;
   const customerRaw = normName($('customerName').value);
   const dueDate = $('dueDate').value;
+  const phone = normPhone($('customerPhone').value);
   const btn = $('logSaleBtn');
 
   if (!item) return;
@@ -1778,6 +1970,7 @@ $('saleForm').addEventListener('submit', async e => {
   if (!(unitPrice >= 0)) return flash($('saleMsg'), 'Price must be >= 0.', 'error');
   if (!(workmanship >= 0)) return flash($('saleMsg'), 'Workmanship must be >= 0.', 'error');
   if (payMode === 'credit' && !customerRaw) return flash($('saleMsg'), 'Customer name required.', 'error');
+  if (payMode === 'credit' && !phone.ok) return flash($('saleMsg'), 'That phone number looks wrong. Fix it or leave it empty.', 'error');
 
   const total = round2(qty * unitPrice + workmanship);
   if (total >= LARGE_SALE && !confirm(`Large sale: ${qty} × ${item} = ${fmtN(total)}.\nIs this amount correct?`)) return;
@@ -1801,6 +1994,7 @@ $('saleForm').addEventListener('submit', async e => {
       userId: currentUser.uid, username: currentUser.username,
       dateKey: getTodayString(), ts: Date.now()
     };
+    if (payMode === 'credit' && phone.value) { saleData.phone = phone.value; customerPhones.set(custKey(customer), phone.value); }
     const ref = doc(collection(db, "sales"));
     const synced = await commit(setDoc(ref, saleData));
     globalSalesToday.push({ id: ref.id, ...saleData });
@@ -1927,8 +2121,10 @@ $('backupJsonBtn').addEventListener('click', async () => {
   btn.disabled = true; flash(msg, 'Collecting everything…');
   try {
     const [sales, usersSnap] = await Promise.all([loadAllSales(), getDocs(collection(db, "users"))]);
+    let unavailable = [];
+    try { unavailable = (await getDocs(collection(db, "unavailable"))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { console.error(e); }
     const users = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    downloadFile(`shop_full_backup_${getTodayString()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), sales, users }, null, 1), 'application/json');
+    downloadFile(`shop_full_backup_${getTodayString()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), sales, users, unavailable }, null, 1), 'application/json');
     flash(msg, `✓ Backed up ${sales.length} sales and ${users.length} staff accounts.`, 'success');
   } catch (e) { console.error(e); flash(msg, 'Backup failed. Try again on better internet.', 'error'); }
   finally { btn.disabled = false; }
@@ -1959,6 +2155,96 @@ $('cleanupBtn').addEventListener('click', async () => {
     alert(`Successfully deleted ${toDelete.length} old sales records.`);
   } catch (e) { console.error(e); alert("Error during cleanup."); }
   finally { btn.textContent = "Delete Data Older Than 1 Year"; btn.disabled = false; }
+});
+
+/* ---------- UNAVAILABLE GOODS (things customers asked for that were not in stock) ---------- */
+const WANTED_RULES_MSG = "The database blocked this. Your Firebase rules need a small update for the unavailable-goods list. Send your rules to Claude and it will give you the exact change.";
+
+async function renderWanted() {
+  if (!currentUser) return;
+  $('wantBranchField').classList.toggle('hidden', !isAdmin());
+  if (isAdmin() && !$('wantBranch').value) $('wantBranch').value = currentUser.branch || 'main';
+  try {
+    const snap = await getDocs(collection(db, "unavailable"));
+    wantedItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.error(e);
+    $('wantList').innerHTML = `<div class="empty">${isDenied(e) ? esc(WANTED_RULES_MSG) : 'Could not load the list. Check your internet.'}</div>`;
+    return;
+  }
+  drawWanted();
+}
+
+function drawWanted() {
+  const inView = wantedItems.filter(inScope);
+  const open = inView.filter(w => (w.status || 'open') === 'open');
+  $('wantCount').textContent = open.length ? `${open.length} waiting to be restocked` : '';
+  const list = inView
+    .filter(w => wantedFilter === 'all' || (w.status || 'open') === wantedFilter)
+    .sort((a, b) => b.ts - a.ts);
+  document.querySelectorAll('#wantSeg button').forEach(b => b.classList.toggle('active', b.dataset.f === wantedFilter));
+  const canDelete = isAdmin() || isManager();
+  $('wantList').innerHTML = list.length ? list.map(w => {
+    const isOpen = (w.status || 'open') === 'open';
+    return `<div class="hl-row${isOpen ? '' : ' cancelled'}">
+      <div class="hl-main"><strong>${esc(w.item)}</strong> ×${w.qty || 1}
+        <small>${w.customer ? 'Asked by ' + esc(w.customer) + ' · ' : ''}${esc(brName(br(w)))} · recorded by ${esc(w.username)} · ${getShortDateTime(w.ts)}${isOpen ? '' : ' · now available' + (w.resolvedBy ? ' (marked by ' + esc(w.resolvedBy) + ')' : '')}</small></div>
+      <div class="hl-right">${isOpen ? '<span class="badge badge-credit">Not in stock</span>' : '<span class="badge badge-paid">Available</span>'}</div>
+      <div class="row-actions">${isOpen ? `<button class="btn-success btn-small" data-avail="${w.id}">Now available</button>` : ''}${canDelete ? `<button class="btn-danger btn-small" data-wdel="${w.id}">Delete</button>` : ''}</div>
+    </div>`;
+  }).join('') : `<div class="empty">${wantedFilter === 'open' ? 'Nothing waiting. Goods customers ask for that you do not have will show here.' : 'Nothing to show.'}</div>`;
+
+  $('wantList').querySelectorAll('[data-avail]').forEach(btn => btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const patch = { status: 'available', resolvedAt: Date.now(), resolvedBy: currentUser.username };
+      await commit(updateDoc(doc(db, "unavailable", btn.dataset.avail), patch));
+      const w = wantedItems.find(x => x.id === btn.dataset.avail); if (w) Object.assign(w, patch);
+      drawWanted();
+    } catch (e) { console.error(e); flash($('wantMsg'), isDenied(e) ? WANTED_RULES_MSG : 'Error saving.', 'error'); btn.disabled = false; }
+  }));
+  $('wantList').querySelectorAll('[data-wdel]').forEach(btn => btn.addEventListener('click', async () => {
+    if (!confirm('Delete this request from the list?')) return;
+    btn.disabled = true;
+    try {
+      await commit(deleteDoc(doc(db, "unavailable", btn.dataset.wdel)));
+      wantedItems = wantedItems.filter(x => x.id !== btn.dataset.wdel);
+      drawWanted();
+    } catch (e) { console.error(e); flash($('wantMsg'), isDenied(e) ? WANTED_RULES_MSG : 'Error deleting.', 'error'); btn.disabled = false; }
+  }));
+}
+
+$('wantAddBtn').addEventListener('click', async () => {
+  const item = $('wantItem').value.trim();
+  const qty = Math.floor(Number($('wantQty').value));
+  const customer = normName($('wantCustomer').value);
+  const msg = $('wantMsg'), btn = $('wantAddBtn');
+  if (!currentUser) return;
+  if (!item) return flash(msg, 'Write the item that was asked for.', 'error');
+  if (!(qty > 0)) return flash(msg, 'How many were wanted? Enter 1 or more.', 'error');
+  const branch = isAdmin() ? ($('wantBranch').value || 'main') : (currentUser.branch || 'main');
+  const data = { item, qty, customer, branch, status: 'open', userId: currentUser.uid, username: currentUser.username, dateKey: getTodayString(), ts: Date.now() };
+  btn.disabled = true;
+  try {
+    const ref = doc(collection(db, "unavailable"));
+    await commit(setDoc(ref, data));
+    wantedItems.push({ id: ref.id, ...data });
+    wantedFilter = 'open';
+    drawWanted();
+    $('wantItem').value = ''; $('wantQty').value = 1; $('wantCustomer').value = '';
+    flash(msg, `✓ Added: ${qty} × ${item} (${brName(branch)})`, 'success');
+  } catch (e) {
+    console.error(e);
+    flash(msg, isDenied(e) ? WANTED_RULES_MSG : 'Error saving. Try again.', 'error');
+  } finally { btn.disabled = false; }
+});
+
+$('wantShareBtn').addEventListener('click', () => {
+  const open = wantedItems.filter(inScope).filter(w => (w.status || 'open') === 'open').sort((a, b) => a.ts - b.ts);
+  if (!open.length) return flash($('wantMsg'), 'Nothing is waiting to be restocked.', 'error');
+  const lines = [`Goods to restock (${scopeLabel()}):`, ''];
+  open.forEach((w, i) => lines.push(`${i + 1}. ${w.item} x${w.qty || 1}${w.customer ? ' (asked by ' + w.customer + ')' : ''}`));
+  openWhatsApp('', lines.join('\n'));
 });
 
 /* ---------- UI: menu drawer, password eye, live total, phone-friendly tables ---------- */
@@ -1992,6 +2278,28 @@ function labelRows(tbody) {
 }
 const rowObserver = new MutationObserver(muts => muts.forEach(m => labelRows(m.target)));
 document.querySelectorAll('table.stack tbody').forEach(tb => rowObserver.observe(tb, { childList: true }));
+
+// History view: simple list or detailed table (remembered on this phone)
+$('histViewSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-view]'); if (!b) return;
+  historyView = b.dataset.view;
+  try { localStorage.setItem('historyView', historyView); } catch (err) { }
+  renderHistory();
+});
+// Debts: search by customer name
+$('debtSearch').addEventListener('input', applyDebtFilter);
+// Workmanship list: pick another day
+$('myWorkDate').addEventListener('change', () => { renderMyWork().catch(console.error); });
+// Unavailable goods: Open / Available / All
+$('wantSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-f]'); if (!b) return;
+  wantedFilter = b.dataset.f; drawWanted();
+});
+// Credit sale: fill in the phone number we already know for this customer
+$('customerName').addEventListener('change', () => {
+  const known = customerPhones.get(custKey($('customerName').value));
+  if (known && !$('customerPhone').value) $('customerPhone').value = prettyPhone(known);
+});
 
 </script>
 </body>
