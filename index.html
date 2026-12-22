@@ -427,9 +427,11 @@ table.hide-branch .col-branch{display:none!important}
             <div class="field f-work"><label for="workmanship">Workmanship (₦)</label><input id="workmanship" type="number" min="0" step="0.01" placeholder="0.00" value="0"></div>
             <div class="field f-half" id="customerField" style="display:none"><label for="customerName">Customer Name <span style="color:#DC2626">*</span></label><input id="customerName" list="customerList" autocomplete="off" placeholder="e.g. Emeka"><datalist id="customerList"></datalist></div>
             <div class="field f-half" id="phoneField" style="display:none"><label for="customerPhone">Customer Phone <span style="font-weight:400">(optional)</span></label><input id="customerPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 08012345678"></div>
+            <div class="field f-half" id="paidNowField" style="display:none"><label for="paidNow">Amount Paid Now (₦) <span style="font-weight:400">(optional)</span></label><input id="paidNow" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
             <div class="field f-half" id="dueDateField" style="display:none"><label for="dueDate">Due Date <span style="font-weight:400">(optional)</span></label><input id="dueDate" type="date"></div>
           </div>
           <div class="total-preview"><span>Sale total</span><strong id="salePreview">₦0.00</strong></div>
+          <div class="total-preview" id="balanceRow" style="display:none"><span>Balance going to debts</span><strong id="balancePreview">₦0.00</strong></div>
           <div class="form-msg" id="saleMsg"></div>
           <button type="submit" id="logSaleBtn">Log Sale</button>
         </form>
@@ -1948,6 +1950,9 @@ function setPayMode(mode) {
   $('dueDateField').style.display = mode === 'credit' ? 'block' : 'none';
   $('phoneField').style.display = mode === 'credit' ? 'block' : 'none';
   $('customerName').required = mode === 'credit';
+  $('paidNowField').style.display = mode === 'credit' ? 'block' : 'none';
+  if (mode !== 'credit') $('paidNow').value = '';
+  updateSalePreview();
   $('saleCard').dataset.mode = mode;
   $('modePill').textContent = mode === 'credit' ? 'Credit sale (customer owes)' : 'Paid sale';
 }
@@ -1963,6 +1968,7 @@ $('saleForm').addEventListener('submit', async e => {
   const customerRaw = normName($('customerName').value);
   const dueDate = $('dueDate').value;
   const phone = normPhone($('customerPhone').value);
+  const paidNow = payMode === 'credit' ? round2(Number($('paidNow').value) || 0) : 0;
   const btn = $('logSaleBtn');
 
   if (!item) return;
@@ -1973,6 +1979,8 @@ $('saleForm').addEventListener('submit', async e => {
   if (payMode === 'credit' && !phone.ok) return flash($('saleMsg'), 'That phone number looks wrong. Fix it or leave it empty.', 'error');
 
   const total = round2(qty * unitPrice + workmanship);
+  if (paidNow < 0) return flash($('saleMsg'), 'Amount paid cannot be less than 0.', 'error');
+  if (payMode === 'credit' && paidNow > 0 && paidNow >= total) return flash($('saleMsg'), 'Amount paid must be less than the total. If the customer paid everything, choose "Paid".', 'error');
   if (total >= LARGE_SALE && !confirm(`Large sale: ${qty} × ${item} = ${fmtN(total)}.\nIs this amount correct?`)) return;
 
   btn.disabled = true; btn.textContent = "Saving...";
@@ -1996,10 +2004,22 @@ $('saleForm').addEventListener('submit', async e => {
     };
     if (payMode === 'credit' && phone.value) { saleData.phone = phone.value; customerPhones.set(custKey(customer), phone.value); }
     const ref = doc(collection(db, "sales"));
-    const synced = await commit(setDoc(ref, saleData));
+    // A deposit is saved like a part payment: the sale keeps only the balance,
+    // and the money received is its own record linked to the sale.
+    const batch = writeBatch(db);
+    let depositRef = null, depositData = null;
+    if (paidNow > 0) {
+      saleData.total = round2(total - paidNow);
+      depositRef = doc(collection(db, "sales"));
+      depositData = { ...saleData, total: paidNow, qty: 0, workmanship: 0, workPaid: true, settled: true, settledAt: saleData.ts, originalSaleId: ref.id };
+      batch.set(depositRef, depositData);
+    }
+    batch.set(ref, saleData);
+    const synced = await commit(batch.commit());
     globalSalesToday.push({ id: ref.id, ...saleData });
-    const label = payMode === 'credit' ? `on credit for ${customer}` : 'paid';
-    flash($('saleMsg'), `✓ Logged ${qty} × ${item} — ${fmtN(saleData.total)} (${label}) at ${brName(branch)}${synced ? '' : ' — saved on this phone, will sync when online'}`, 'success');
+    if (depositData) globalSalesToday.push({ id: depositRef.id, ...depositData });
+    const label = payMode !== 'credit' ? 'paid' : paidNow > 0 ? `${customer} paid ${fmtN(paidNow)}, balance ${fmtN(saleData.total)}` : `on credit for ${customer}`;
+    flash($('saleMsg'), `✓ Logged ${qty} × ${item} — ${fmtN(total)} (${label}) at ${brName(branch)}${synced ? '' : ' — saved on this phone, will sync when online'}`, 'success');
     $('saleForm').reset(); $('itemQty').value = 1; $('workmanship').value = 0; setPayMode('paid');
     renderRecordStats();
   } catch (error) {
@@ -2262,8 +2282,11 @@ $('pwToggle').addEventListener('click', () => {
 function updateSalePreview() {
   const t = (Number($('itemQty').value) || 0) * (Number($('itemPrice').value) || 0) + (Number($('workmanship').value) || 0);
   $('salePreview').textContent = fmtN(round2(t));
+  const paid = Number($('paidNow').value) || 0;
+  $('balanceRow').style.display = payMode === 'credit' && paid > 0 ? '' : 'none';
+  $('balancePreview').textContent = fmtN(Math.max(0, round2(t - paid)));
 }
-['itemQty', 'itemPrice', 'workmanship'].forEach(id => $(id).addEventListener('input', updateSalePreview));
+['itemQty', 'itemPrice', 'workmanship', 'paidNow'].forEach(id => $(id).addEventListener('input', updateSalePreview));
 $('saleForm').addEventListener('reset', () => setTimeout(updateSalePreview, 0));
 updateSalePreview();
 
