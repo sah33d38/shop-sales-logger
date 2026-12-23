@@ -355,6 +355,7 @@ table.hide-branch .col-branch{display:none!important}
       <button class="tab nav-item" data-tab="analytics"><svg class="ic"><use href="#i-chart"/></svg>Analytics &amp; Payroll</button>
       <button class="tab nav-item nav-reports hidden" data-tab="reports"><svg class="ic"><use href="#i-file"/></svg>Reports</button>
       <button class="tab nav-item" data-tab="staff"><svg class="ic"><use href="#i-users"/></svg>Staff</button>
+      <button class="tab nav-item nav-admin hidden" data-tab="inventory"><svg class="ic"><use href="#i-box"/></svg>Inventory</button>
       <button class="tab nav-item nav-admin hidden" data-tab="admin"><svg class="ic"><use href="#i-shield"/></svg>Backup &amp; Data</button>
     </nav>
     <div class="side-foot">Shop Sales Logger</div>
@@ -641,6 +642,33 @@ table.hide-branch .col-branch{display:none!important}
       </div>
     </section>
 
+    <section id="tab-inventory" class="hidden">
+      <div class="card">
+        <div class="form-grid">
+          <div class="field f-half"><label for="invBranch">Branch</label><select id="invBranch"></select></div>
+          <div class="field f-half"><label for="invCat">Category</label><select id="invCat"></select></div>
+          <div class="field f-half"><label for="invBrand">Brand</label><select id="invBrand"></select></div>
+          <div class="field f-half"><label for="invSearch">Search model (all brands)</label><input id="invSearch" type="search" autocomplete="off" placeholder="e.g. A12"></div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="invOnly" style="width:auto"> Show only items in stock</label>
+        <p class="hint" id="invSummary"></p>
+      </div>
+      <div class="card">
+        <div id="invList"></div>
+        <button type="button" class="btn-secondary" id="invMore">Show more</button>
+        <div class="form-msg" id="invMsg"></div>
+        <div style="position:sticky;bottom:84px"><button type="button" class="btn-primary" id="invSave">Save Changes</button></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Add a new item</h2></div>
+        <div class="form-grid">
+          <div class="field f-half"><label for="invNewBrand">Brand / Type</label><input id="invNewBrand" placeholder="e.g. Tecno"></div>
+          <div class="field f-half"><label for="invNewModel">Model / Name</label><input id="invNewModel" placeholder="e.g. Spark 10"></div>
+        </div>
+        <button type="button" class="btn-secondary" id="invAdd">Add Item</button>
+      </div>
+    </section>
+
     <section id="tab-admin" class="hidden">
       <div class="card hidden" id="adminBackupWrap">
         <h2>Backup (Admin Only)</h2>
@@ -799,7 +827,7 @@ const statusText = s => s.cancelled ? 'Cancelled' : (s.payment === 'paid' ? 'Pai
 const formatEmail = u => u.trim().toLowerCase() + "@shop.local";
 const isCollected = s => s.payment === 'paid' || (s.payment === 'credit' && s.settled);
 
-const PAGE_TITLES = { dashboard: 'Dashboard', record: 'Record Sale', wanted: 'Unavailable Goods', history: 'Sales History', credits: 'Credit / Debts', analytics: 'Analytics & Payroll', reports: 'Reports', staff: 'Staff', admin: 'Backup & Data' };
+const PAGE_TITLES = { dashboard: 'Dashboard', record: 'Record Sale', wanted: 'Unavailable Goods', history: 'Sales History', credits: 'Credit / Debts', analytics: 'Analytics & Payroll', reports: 'Reports', staff: 'Staff', inventory: 'Inventory', admin: 'Backup & Data' };
 function closeNav() { document.body.classList.remove('nav-open'); }
 
 /* ---------- BRANCH + ROLE HELPERS ---------- */
@@ -1150,15 +1178,16 @@ async function refreshAfterChange() {
 }
 
 function switchTab(tabName) {
-  if ((tabName === 'admin' && !isAdmin()) || (tabName === 'reports' && !seesMoney()) || !PAGE_TITLES[tabName]) tabName = 'dashboard';
+  if (((tabName === 'admin' || tabName === 'inventory') && !isAdmin()) || (tabName === 'reports' && !seesMoney()) || !PAGE_TITLES[tabName]) tabName = 'dashboard';
   currentTab = tabName;
   $('pageTitle').textContent = PAGE_TITLES[tabName];
   closeNav(); window.scrollTo(0, 0);
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
-  ['dashboard', 'record', 'wanted', 'history', 'credits', 'analytics', 'reports', 'staff', 'admin'].forEach(n => $('tab-' + n).classList.toggle('hidden', tabName !== n));
+  ['dashboard', 'record', 'wanted', 'history', 'credits', 'analytics', 'reports', 'staff', 'inventory', 'admin'].forEach(n => $('tab-' + n).classList.toggle('hidden', tabName !== n));
   const fail = e => console.error(e);
   syncMyProfile().then(r => { if (r === 'changed') switchTab(currentTab); });
 
+  if (tabName === 'inventory') loadInventory().catch(fail);
   if (tabName === 'wanted') renderWanted().catch(fail);
   if (tabName === 'dashboard') {
     $('myWorkDate').value = getTodayString();
@@ -2144,10 +2173,128 @@ $('backupJsonBtn').addEventListener('click', async () => {
     let unavailable = [];
     try { unavailable = (await getDocs(collection(db, "unavailable"))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { console.error(e); }
     const users = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    downloadFile(`shop_full_backup_${getTodayString()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), sales, users, unavailable }, null, 1), 'application/json');
+    downloadFile(`shop_full_backup_${getTodayString()}.json`, JSON.stringify({ inventory: (await getDocs(collection(db, "inventory")).then(x => x.docs.map(d => ({ id: d.id, ...d.data() })), () => [])), inventoryCost: (await getDocs(collection(db, "inventoryCost")).then(x => x.docs.map(d => ({ id: d.id, ...d.data() })), () => [])), exportedAt: new Date().toISOString(), sales, users, unavailable }, null, 1), 'application/json');
     flash(msg, `✓ Backed up ${sales.length} sales and ${users.length} staff accounts.`, 'success');
   } catch (e) { console.error(e); flash(msg, 'Backup failed. Try again on better internet.', 'error'); }
   finally { btn.disabled = false; }
+});
+
+/* ---------- INVENTORY (admin) ---------- */
+// Quantity and selling price are in "inventory". Buying price is kept apart in "inventoryCost".
+// One document per branch and category.
+const INV_MODELS = `Samsung J|J4+, J6+, J7/J700, J3, J260, J7 Prime/G610, J727, J730, J330, J710, J5 Prime, J6, J250, J327, J5, J530, J510, J737, J337
+Samsung A|A02, A04E, A50, A20e, A02s, A07, A34/A35/A36, A510, A33, A05, A52, A40s, A41, A42, A11, A11 Long, A22 4G, A12/A02, A01 Big, A23 5G, A13 4G, A05s, A32 5G, A30, A605, A03, A23 4G, A3, A20, A14 5G, A49, A20s, A750, A16, A73, A71, A530/A8, A30s, A03 Core, A037U, A04s, A03s, A14 4G, A70, A520, A10s, A51, A14 5G Small, A01 Core, A04, A02s Big, A31, A22 5G, A13 5G, A25
+Samsung S Copy|S9+ Copy, S8 Copy, S10e Copy, S9 Copy, S10 Copy
+Nokia|C30, C21+, C20, C12, X20, 2.4, G11+, 4.2, C21, 5.1, 2.3, 1+, 1.4, G22, C31, 2, 5.4, G20, 3.2, G21/G11, C22/C32
+Itel|A06, A50c/A06, S17, A100, A58 Lite, P32, City 100, A05s, P37 Pro, A60/BF6, A56, A36, A04, A70, S18, S13, A50, P33+, S15, A05, P15, A18/A33+, S16 Pro, P38 Pro, A58, P17, P33, A37, A49, P38
+Infinix|X6516, X6511, X692, X650, X6525/BG6, X663, X683, X6515, X697, X606, X625, X6517, X6855, X6811, X690, X6821, X6816/P40+, X608, X605, X655, X6512, X657, X6831, X6817/6819, X695, X623, X653, X680, X665/6512, X604, X6885, X626, X557, X6716, X672
+Tecno|CH6/X6815/6812, BD4, KM7, KL5, KG5K, BD4J, BD4H, CI7, KI7/X6831/6833/6837, KH7/KG7/X662/S18 Pro, KG6K, BC1, KB7J/KB8, B1P, KM4/X6725, BG7, KG5, CL6/CL7/LI7/LI9/X6852, KN3, CF7, BG6, CG8, KF7/X689/X6823/P38 Pro, BE7, BC2, CG7/X6812/X6815, BF6, BB2, CG6, BC3, KA6, BG6M, CK6/X678/X6710, LC7, CE8, KA7, CA7, KI5, LB8, CE9, KG7/X662, KH6, KG6, LA7, BF7/X669, KL6/X6882, KM6/X6886, CH7, CL8/X6871/X6853, KC6, KN4, KB7/X624, LA6, L8 Lite, F3, B1F, BA2, LB6, LB7, BD3, LE6, CC9, BD1, KF6/X658, C16, LC6, CH9, KL4, BD2, KJ7, BE6, KJ5, PHT9/AB7, B1G
+Huawei|Psmart 2019, Y9 2018, P20, Y5 2019, Honour 10 Lite, Y7 2019, Honour 5s, Y9 Prime, Honour 9 Lite, Y60, X8, Nova 2i, X6B, Mate 10 Lite, Y5 2018, P20 Lite, P30 Lite, Nova 7i, Y6 2019, Y6 2018, Y7 2019 6pin, P20 Pro, G8, X8A, Y6P 2020, Y9 2019, Nova 2, X6, Nova 3i, Honour 8C, Nova 4e, Honour Play 10, Nova 5T, P8, 7X, Nova 2+, Nova 2s, Nova 4, P9 Lite, Y8P, P10 Lite, 8X, Y7A, X7B, P8 Lite, P10, Y7 2018
+Redmi / Xiaomi|Redmi 8, Redmi 9, Redmi 9T, Redmi 12, Redmi 10 5G, Redmi 10, Redmi 15, Note 6 Pro, Note 5s, Redmi 9i, A7 Pro, Mi A3, 15A/A7 Pro, X3, Note 8 Pro, Note 14 Pro, Note 11 Pro, A3 Pro, Note 7, Note 8T, Mi X6, A2+, A5, 9A, A3x, 10A, 8A, A3, 13C, 14C, 15C, 12C, 10C, Note 10 5G, Note 10 Pro, Mi 8 Lite, Note 12, Note 13, Redmi Note 9s, Note 10, Note 9, Note 11, Note 11s, Note 9 Pro, Note 8, Note 10 4G
+Oppo|A15, A58, A72, A76, A57, A36, A83, A60, Reno 5, A12, F11, A17, F7, F17 Pro, A5, F11 Pro, A54, Reno 7, A57 Old, A52, A5s, Reno 4, A1k, A59 Old, A53 Old, Reno 3, F3, A3x, A9 (2020), A16k, A92, A96, A31, A73 4G, F9, A73 5G, A77s, F5, A53, A93, A74, A3s
+Vivo|Y83, Y20, Y15, Y35, Y22s, Y02, Y03, V19, Y90, V21 5G, Y12, Y85, Y11, Y93, Y17s, Y04, V20, Y02s, Y16, V11, Y21`.split('\n').map(l => l.split('|'));
+const INV_CATS = ['Screens', 'Downboards', 'Power Flex', 'Glass', 'Touchpad', 'Mainflex', 'Tools', 'Fingerprint', 'Homekey', 'iPhone Earpiece', 'iPhone Back Glass'];
+function presetItems(cat) {
+  if (!['Screens', 'Downboards', 'Power Flex'].includes(cat)) return [];
+  const out = new Set();
+  INV_MODELS.forEach(([brand, list]) => list.split(', ').forEach(m => {
+    if (cat === 'Screens') return out.add(brand + '|' + m);
+    const b = brand === 'Samsung S Copy' ? 'Samsung S' : brand;
+    m.split('/').forEach(p => out.add(b + '|' + (/^\d{4}$/.test(p) ? 'X' : '') + p.replace(' Copy', '')));
+  }));
+  return [...out];
+}
+let invStock = {}, invCost = {}, invShown = 50, invReq = 0;
+const invPending = {};   // unsaved typing: { docId: { key: {q, b, s} } }
+const invId = () => $('invBranch').value + '_' + $('invCat').value.replace(/ /g, '-');
+const invKeys = () => [...new Set([...presetItems($('invCat').value), ...Object.keys(invStock)])];
+const invValue = k => (invPending[invId()] || {})[k] || { q: invStock[k]?.q, b: invCost[k], s: invStock[k]?.s };
+
+async function loadInventory() {
+  if (!isAdmin()) return;
+  if (!$('invBranch').options.length) {
+    $('invBranch').innerHTML = BRANCH_KEYS.map(k => `<option value="${k}">${esc(brName(k))}</option>`).join('');
+    $('invCat').innerHTML = INV_CATS.map(c => `<option>${c}</option>`).join('');
+  }
+  const id = invId(), my = ++invReq;
+  invStock = {}; invCost = {};
+  $('invList').innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const [a, b] = await Promise.all([getDoc(doc(db, "inventory", id)), getDoc(doc(db, "inventoryCost", id))]);
+    if (my !== invReq) return;
+    invStock = a.exists() ? a.data().items || {} : {};
+    invCost = b.exists() ? b.data().items || {} : {};
+  } catch (e) {
+    console.error(e);
+    if (my === invReq) $('invList').innerHTML = `<div class="empty">${isDenied(e) ? 'Publish the new Firebase rules first, then open this page again.' : 'Could not load. Check your internet.'}</div>`;
+    return;
+  }
+  const brands = [...new Set(invKeys().map(k => k.split('|')[0]))];
+  const keep = $('invBrand').value;
+  $('invBrand').innerHTML = brands.map(b => `<option>${esc(b)}</option>`).join('');
+  if (brands.includes(keep)) $('invBrand').value = keep;
+  invShown = 50;
+  drawInventory();
+}
+
+function drawInventory() {
+  const q = $('invSearch').value.trim().toLowerCase(), brand = $('invBrand').value;
+  const all = invKeys();
+  const list = all.filter(k => (q ? k.toLowerCase().includes(q) : k.split('|')[0] === brand) && (!$('invOnly').checked || invValue(k).q > 0));
+  const box = (k, f, label) => `<label style="flex:1;min-width:0;font-size:12px">${label}<input type="number" min="0" inputmode="decimal" data-k="${esc(k)}" data-f="${f}" value="${invValue(k)[f] ?? ''}"></label>`;
+  $('invList').innerHTML = list.length ? list.slice(0, invShown).map(k => {
+    const [b, m] = k.split('|');
+    return `<div style="padding:10px 0;border-bottom:1px solid #E2E8F0"><strong>${esc(m)}</strong> <small style="color:#64748B">${esc(b)}</small>
+      <div style="display:flex;gap:8px;margin-top:6px">${box(k, 'q', 'Quantity')}${box(k, 'b', 'Buying ₦')}${box(k, 's', 'Selling ₦')}</div></div>`;
+  }).join('') : '<div class="empty">No items here. You can add one below.</div>';
+  $('invMore').classList.toggle('hidden', list.length <= invShown);
+  const units = sum(all, k => invValue(k).q), worth = sum(all, k => (invValue(k).q || 0) * (invValue(k).b || 0));
+  $('invSummary').textContent = `In this category: ${units} pieces in stock, buying value ${fmtN(round2(worth))}`;
+}
+
+$('invList').addEventListener('input', e => {
+  const { k, f } = e.target.dataset; if (!k) return;
+  const p = invPending[invId()] || (invPending[invId()] = {});
+  p[k] = { ...invValue(k), [f]: e.target.value === '' ? null : Math.max(0, Number(e.target.value)) };
+});
+['invBranch', 'invCat'].forEach(id => $(id).addEventListener('change', () => loadInventory().catch(console.error)));
+['invBrand', 'invOnly'].forEach(id => $(id).addEventListener('change', () => { invShown = 50; drawInventory(); }));
+$('invSearch').addEventListener('input', () => { invShown = 50; drawInventory(); });
+$('invMore').addEventListener('click', () => { invShown += 50; drawInventory(); });
+
+$('invSave').addEventListener('click', async () => {
+  const ids = Object.keys(invPending), msg = $('invMsg'), btn = $('invSave');
+  if (!isAdmin() || !ids.length) return flash(msg, 'Nothing new to save.', 'error');
+  btn.disabled = true;
+  try {
+    const batch = writeBatch(db);
+    ids.forEach(id => {
+      const stock = {}, cost = {};
+      Object.entries(invPending[id]).forEach(([k, v]) => { stock[k] = { q: v.q ?? null, s: v.s ?? null }; cost[k] = v.b ?? null; });
+      batch.set(doc(db, "inventory", id), { items: stock }, { merge: true });
+      batch.set(doc(db, "inventoryCost", id), { items: cost }, { merge: true });
+    });
+    const synced = await commit(batch.commit());
+    ids.forEach(id => delete invPending[id]);
+    await loadInventory();
+    flash(msg, synced ? '✓ Saved.' : '✓ Saved on this phone, will sync when online.', 'success');
+  } catch (e) { console.error(e); flash(msg, isDenied(e) ? 'Not saved. Publish the new Firebase rules first.' : 'Error saving.', 'error'); }
+  finally { btn.disabled = false; }
+});
+
+$('invAdd').addEventListener('click', () => {
+  const clean = id => $(id).value.replace(/\|/g, ' ').trim();
+  const b = clean('invNewBrand'), m = clean('invNewModel'), msg = $('invMsg');
+  if (!b || !m) return alert('Type the brand and the model.');
+  const k = b + '|' + m;
+  if (invKeys().some(x => x.toLowerCase() === k.toLowerCase())) return alert('That item is already in the list.');
+  invStock[k] = { q: null, s: null };
+  (invPending[invId()] || (invPending[invId()] = {}))[k] = { q: null, b: null, s: null };
+  if (![...$('invBrand').options].some(o => o.value === b)) $('invBrand').add(new Option(b));
+  $('invBrand').value = b; $('invSearch').value = m; $('invOnly').checked = false;
+  $('invNewModel').value = '';
+  drawInventory();
+  flash(msg, 'Item added. Type its numbers, then tap Save Changes.', 'success');
 });
 
 /* ---------- CLEANUP ---------- */
