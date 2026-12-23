@@ -2231,7 +2231,7 @@ async function loadInventory() {
   }
   const brands = [...new Set(invKeys().map(k => k.split('|')[0]))];
   const keep = $('invBrand').value;
-  $('invBrand').innerHTML = brands.map(b => `<option>${esc(b)}</option>`).join('');
+  $('invBrand').innerHTML = '<option value="">All brands</option>' + brands.map(b => `<option>${esc(b)}</option>`).join('');
   if (brands.includes(keep)) $('invBrand').value = keep;
   invShown = 50;
   drawInventory();
@@ -2240,7 +2240,7 @@ async function loadInventory() {
 function drawInventory() {
   const q = $('invSearch').value.trim().toLowerCase(), brand = $('invBrand').value;
   const all = invKeys();
-  const list = all.filter(k => (q ? k.toLowerCase().includes(q) : k.split('|')[0] === brand) && (!$('invOnly').checked || invValue(k).q > 0));
+  const list = all.filter(k => (q ? k.toLowerCase().includes(q) : !brand || k.split('|')[0] === brand) && (!$('invOnly').checked || invValue(k).q > 0));
   const box = (k, f, label) => `<label style="flex:1;min-width:0;font-size:12px">${label}<input type="number" min="0" inputmode="decimal" data-k="${esc(k)}" data-f="${f}" value="${invValue(k)[f] ?? ''}"></label>`;
   $('invList').innerHTML = list.length ? list.slice(0, invShown).map(k => {
     const [b, m] = k.split('|');
