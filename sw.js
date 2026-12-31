@@ -1,5 +1,5 @@
 /* Shop Sales Logger - service worker */
-const CACHE = 'shop-logger-v10';
+const CACHE = 'shop-logger-v11';
 const FIREBASE_BASE = 'https://www.gstatic.com/firebasejs/10.8.0/';
 const FIREBASE_ENTRY = [
   FIREBASE_BASE + 'firebase-app.js',

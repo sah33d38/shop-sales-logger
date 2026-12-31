@@ -794,7 +794,7 @@ const SHOP_NAME = '';   // optional: your shop name, added at the end of WhatsAp
 const LARGE_SALE = 500000;
 const MAX_RANGE_DAYS = 93;
 
-let currentUser = null, globalUsers = [], globalSalesToday = [], historySales = [], lastFiltered = [];
+let currentUser = null, globalUsers = [], globalSalesToday = [], oldPaidToday = [], historySales = [], lastFiltered = [];
 let viewBranch = 'both', currentTab = 'record', lastTodayFetch = 0, lastSync = 0;
 let wantedItems = [], wantedFilter = 'open';
 
@@ -908,18 +908,32 @@ function validateRange(prefix) {
 }
 const rangeQuery = (from, to) => query(collection(db, "sales"), where("dateKey", ">=", from), where("dateKey", "<=", to));
 
-/* ---------- SMALL AGGREGATES (used by branch table, analytics, reports) ---------- */
-function aggSales(list) {
-  const a = list.filter(sold);
-  const collected = sum(a.filter(isCollected), s => s.total);
-  const credit = sum(a.filter(s => s.payment === 'credit' && !s.settled), s => s.total);
-  return { count: a.filter(s => s.qty > 0).length, items: sum(a, s => s.qty), collected, credit, total: round2(collected + credit), work: sum(a, s => s.workmanship) };
+/* ---------- WHEN MONEY CAME IN ---------- */
+// A credit that was paid later counts on the day it was paid, not the day of the sale.
+const cashDay = s => s.payment === 'credit' && s.settled && s.settledAt ? dayKey(new Date(s.settledAt)) : s.dateKey;
+const within = (day, from, to) => day >= from && day <= to;
+const settledQuery = (from, to) => { const end = toDate(to); end.setHours(23, 59, 59, 999); return query(collection(db, "sales"), where("settledAt", ">=", toDate(from).getTime()), where("settledAt", "<=", end.getTime())); };
+// Sales made in the period PLUS older credits that were paid during it
+async function fetchRange(from, to) {
+  const snaps = await Promise.all([getDocs(rangeQuery(from, to)), getDocs(settledQuery(from, to))]);
+  const byId = new Map();
+  snaps.forEach(sn => sn.docs.forEach(d => byId.set(d.id, { id: d.id, ...d.data() })));
+  return [...byId.values()];
 }
-function branchTableHtml(sales) {
+
+/* ---------- SMALL AGGREGATES (used by branch table, analytics, reports) ---------- */
+function aggSales(list, from, to) {
+  const all = list.filter(sold);
+  const a = all.filter(s => within(s.dateKey, from, to));
+  const collected = sum(all.filter(s => isCollected(s) && within(cashDay(s), from, to)), s => s.total);
+  const credit = sum(a.filter(s => s.payment === 'credit' && !s.settled), s => s.total);
+  return { count: a.filter(s => s.qty > 0).length, items: sum(a, s => s.qty), collected, credit, total: round2(sum(a, s => s.total)), work: sum(a, s => s.workmanship) };
+}
+function branchTableHtml(sales, from, to) {
   const tr = (name, a, strong) => `<tr style="${strong ? 'font-weight:700;background:#f9fafb' : ''}"><td>${esc(name)}</td><td class="num">${a.count}</td><td class="num">${a.items}</td><td class="num">${fmtN(a.collected)}</td><td class="num">${fmtN(a.credit)}</td><td class="num">${fmtN(a.total)}</td></tr>`;
   return `<table><thead><tr><th>Branch</th><th class="num">Sales</th><th class="num">Items</th><th class="num">Cash In</th><th class="num">On Credit</th><th class="num">Total</th></tr></thead><tbody>` +
-    BRANCH_KEYS.map(k => tr(brName(k), aggSales(sales.filter(s => br(s) === k)))).join('') +
-    tr('Both branches', aggSales(sales), true) + `</tbody></table>`;
+    BRANCH_KEYS.map(k => tr(brName(k), aggSales(sales.filter(s => br(s) === k), from, to))).join('') +
+    tr('Both branches', aggSales(sales, from, to), true) + `</tbody></table>`;
 }
 
 /* ---------- CSV ---------- */
@@ -1142,8 +1156,10 @@ async function fetchUsers() {
 }
 
 async function fetchToday() {
-  const snap = await getDocs(query(collection(db, "sales"), where("dateKey", "==", getTodayString())));
-  globalSalesToday = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const today = getTodayString();
+  const list = await fetchRange(today, today);
+  globalSalesToday = list.filter(s => s.dateKey === today);
+  oldPaidToday = list.filter(s => s.dateKey !== today);
   lastTodayFetch = Date.now();
   renderRecordStats();
 }
@@ -1222,7 +1238,9 @@ function renderRecordStats() {
   const money = seesMoney();
   const active = globalSalesToday.filter(sold);
   const scoped = active.filter(inScope);
-  const collected = scoped.filter(isCollected);
+  const today = getTodayString();
+  const withOld = [...globalSalesToday, ...oldPaidToday];
+  const collected = withOld.filter(sold).filter(inScope).filter(s => isCollected(s) && cashDay(s) === today);
   const owed = scoped.filter(s => s.payment === 'credit' && !s.settled);
 
   $('statMyWork').textContent = fmtN(sum(active.filter(s => s.userId === currentUser.uid), s => s.workmanship));
@@ -1234,7 +1252,7 @@ function renderRecordStats() {
   $('eodItems').textContent = sum(scoped, s => s.qty);
 
   if (money) calculateTotalDebt(); else $('statTotalDebt').textContent = '***';
-  if (isAdmin()) $('branchTodayTable').innerHTML = branchTableHtml(globalSalesToday);
+  if (isAdmin()) $('branchTodayTable').innerHTML = branchTableHtml(withOld, today, today);
   $('dashScope').textContent = (isAdmin() ? 'Showing: ' : 'Your branch: ') + scopeLabel();
   $('dashDate').textContent = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   renderDashRecent(scoped);
@@ -1748,13 +1766,13 @@ async function renderAnalytics() {
   const r = validateRange('ana');
   if (!r) return;
   const my = ++anaToken;
-  const snap = await getDocs(rangeQuery(r.from, r.to));
+  const list = await fetchRange(r.from, r.to);
   if (my !== anaToken) return;
-  const all = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(sold);
+  const all = list.filter(sold);
   const sales = all.filter(inScope);
 
   const totals = {};
-  sales.forEach(s => { totals[s.item] = (totals[s.item] || 0) + (s.qty || 0); });
+  sales.filter(s => within(s.dateKey, r.from, r.to)).forEach(s => { totals[s.item] = (totals[s.item] || 0) + (s.qty || 0); });
   const top = Object.entries(totals).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const max = top.length ? top[0][1] : 1;
   $('topItemsChart').innerHTML = top.length ? top.map(([name, qty]) => `
@@ -1765,7 +1783,7 @@ async function renderAnalytics() {
     </div>`).join('') : '<div class="empty">No data for this period.</div>';
 
   if (seesMoney()) {
-    const a = aggSales(sales);
+    const a = aggSales(sales, r.from, r.to);
     $('anaSummary').innerHTML = `
       <div class="stat"><div class="label">Sales</div><div class="value">${a.count}</div></div>
       <div class="stat"><div class="label">Cash Collected</div><div class="value">${fmtN(a.collected)}</div></div>
@@ -1774,7 +1792,7 @@ async function renderAnalytics() {
 
     const dayList = [];
     for (let d = toDate(r.from); dayKey(d) <= r.to; d.setDate(d.getDate() + 1)) dayList.push(dayKey(d));
-    const perDay = dayList.map(k => ({ k, v: aggSales(sales.filter(s => s.dateKey === k)).total }));
+    const perDay = dayList.map(k => ({ k, v: aggSales(sales, k, k).total }));
     const peak = Math.max(0, ...perDay.map(x => x.v));
     $('anaTrend').innerHTML = `<div class="trend">${perDay.map(x => `<div class="trend-bar ${x.v ? '' : 'zero'}" style="height:${x.v ? Math.max(4, x.v / peak * 100) : 2}%" title="${esc(getDateString(x.k))}: ${esc(fmtN(x.v))}"></div>`).join('')}</div>
       <div class="trend-labels"><span>${esc(getDateString(r.from))}</span><span>Best day ${esc(fmtN(peak))}</span><span>${esc(getDateString(r.to))}</span></div>`;
@@ -1787,10 +1805,10 @@ async function renderAnalytics() {
       <div><i style="background:var(--warn)"></i>On credit (unpaid)<b>${fmtN(a.credit)}</b></div></div></div>`;
   }
   if (isAdmin()) {
-    const aggs = BRANCH_KEYS.map(k => [k, aggSales(all.filter(s => br(s) === k))]);
+    const aggs = BRANCH_KEYS.map(k => [k, aggSales(all.filter(s => br(s) === k), r.from, r.to)]);
     const mx = Math.max(1, ...aggs.map(x => x[1].total));
     $('anaBranchBars').innerHTML = aggs.map(([k, x]) => `<div class="chart-row"><div class="chart-label">${esc(brName(k))}</div><div class="chart-bar-wrap" style="height:18px"><div class="chart-bar" style="width:${x.total / mx * 100}%;background:${k === 'other' ? '#7C5CE0' : 'var(--primary)'}"></div></div><div class="chart-val" style="width:110px">${fmtN(x.total)}</div></div>`).join('');
-    $('anaBranchTable').innerHTML = branchTableHtml(all);
+    $('anaBranchTable').innerHTML = branchTableHtml(all, r.from, r.to);
   }
 }
 
@@ -2088,15 +2106,15 @@ async function renderReport() {
   out.className = 'empty'; out.innerHTML = 'Loading report…';
   let all;
   try {
-    const snap = await getDocs(rangeQuery(from, to));
-    all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    all = await fetchRange(from, to);
   } catch (e) { console.error(e); if (my === repToken) out.innerHTML = 'Error loading the report.'; return; }
   if (my !== repToken) return;
 
   const scoped = all.filter(inScope);
-  const sales = scoped.filter(sold);
-  const cancelled = scoped.filter(s => s.cancelled && !s.originalSaleId);
-  const a = aggSales(sales);
+  const money = scoped.filter(sold);
+  const sales = money.filter(s => within(s.dateKey, from, to));
+  const cancelled = scoped.filter(s => within(s.dateKey, from, to) && s.cancelled && !s.originalSaleId);
+  const a = aggSales(money, from, to);
 
   const days = [];
   for (let d = toDate(from); dayKey(d) <= to; d.setDate(d.getDate() + 1)) days.push(dayKey(d));
@@ -2117,17 +2135,17 @@ async function renderReport() {
     </div>`;
 
   if (scope() === 'both') {
-    html += `<div class="rep-h">By branch</div><div class="table-wrap">${branchTableHtml(all.filter(sold))}</div>`;
+    html += `<div class="rep-h">By branch</div><div class="table-wrap">${branchTableHtml(all, from, to)}</div>`;
   }
   if (days.length > 1) {
     html += `<div class="rep-h">By day</div>` + table(['Date', 'Sales', 'Cash In', 'On Credit', 'Total', 'Work'], days.map(day => {
-      const x = aggSales(sales.filter(s => s.dateKey === day));
+      const x = aggSales(money, day, day);
       return row([getDateString(day), x.count, fmtN(x.collected), fmtN(x.credit), fmtN(x.total), fmtN(x.work)]);
     }));
   }
   const byStaff = {};
   sales.forEach(s => { const t = byStaff[s.username] || (byStaff[s.username] = []); t.push(s); });
-  const staffRows = Object.entries(byStaff).map(([n, list]) => [n, aggSales(list)]).sort((x, y) => y[1].total - x[1].total);
+  const staffRows = Object.entries(byStaff).map(([n, list]) => [n, aggSales(list, from, to)]).sort((x, y) => y[1].total - x[1].total);
   html += `<div class="rep-h">By staff</div>` + (staffRows.length
     ? table(['Staff', 'Sales', 'Total', 'Work'], staffRows.map(([n, x]) => row([esc(n), x.count, fmtN(x.total), fmtN(x.work)])))
     : `<div class="empty">No sales in this period.</div>`);
@@ -2311,7 +2329,7 @@ $('cleanupBtn').addEventListener('click', async () => {
       const s = d.data();
       const openDebt = s.payment === 'credit' && !s.settled && !s.cancelled;
       const openWork = s.workmanship > 0 && s.workPaid === false && !s.cancelled;
-      return !openDebt && !openWork;
+      return !openDebt && !openWork && !(s.settledAt >= cutoff);
     });
     if (!toDelete.length) { alert("No data older than 1 year found."); return; }
     for (let i = 0; i < toDelete.length; i += 400) {
